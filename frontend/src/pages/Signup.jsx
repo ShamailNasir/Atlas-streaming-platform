@@ -83,7 +83,8 @@ const Signup = ({ onAuthSuccess }) => {
         try {
             const { default: authService } = await import('../services/auth');
             const { token, user } = await authService.register(username, email, password);
-            try { await authService.syncLibraryToServer(); } catch (e) {}
+            try { await authService.mergeAndSyncLibraryOnLogin(); } catch (e) {}
+            window.dispatchEvent(new Event('libraryUpdated'));
             if (onAuthSuccess) onAuthSuccess(user);
             navigate('/');
         } catch (err) { setError(err.response?.data?.detail || 'Registration failed.'); }

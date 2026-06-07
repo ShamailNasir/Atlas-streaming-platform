@@ -76,12 +76,23 @@ function App() {
     const [user, setUser] = useState(null);
     const [authLoading, setAuthLoading] = useState(true);
 
+    const handleSetTheme = (newTheme) => {
+        setTheme(newTheme);
+        if (user) {
+            authService.syncPreferencesToServer(newTheme).catch(() => {});
+        }
+    };
+
     useEffect(() => {
         // Check if user is already logged in on mount
         const checkAuth = async () => {
             if (authService.isAuthenticated()) {
                 try {
                     const profile = await authService.getProfile();
+                    authService.applyPreferences(profile);
+                    if (profile.preferences?.theme) {
+                        setTheme(profile.preferences.theme);
+                    }
                     setUser(profile);
                     // Sync library from server
                     try { await authService.fetchLibraryFromServer(); } catch (e) { /* non-fatal */ }
@@ -97,6 +108,12 @@ function App() {
     }, []);
 
     const handleAuthSuccess = (userData) => {
+        if (userData) {
+            authService.applyPreferences(userData);
+            if (userData.preferences?.theme) {
+                setTheme(userData.preferences.theme);
+            }
+        }
         setUser(userData);
     };
 
@@ -104,6 +121,14 @@ function App() {
         // Sync library to server before logging out
         authService.syncLibraryToServer().catch(() => { });
         authService.logout();
+        
+        // Reset settings
+        localStorage.removeItem('atlas_theme');
+        localStorage.removeItem('recsys_alpha');
+        localStorage.removeItem('recsys_beta');
+        localStorage.removeItem('nova_liked_movies');
+        localStorage.removeItem('atlas_ui_prefs');
+        setTheme('abyss');
         setUser(null);
     };
 
@@ -144,7 +169,7 @@ function App() {
     }, [user]);
 
     return (
-        <ThemeContext.Provider value={{ theme, setTheme, themes: THEMES }}>
+        <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme, themes: THEMES }}>
             <AuthContext.Provider value={{ user, setUser, loading: authLoading, logout: handleLogout }}>
                 <Router>
                     <Routes>

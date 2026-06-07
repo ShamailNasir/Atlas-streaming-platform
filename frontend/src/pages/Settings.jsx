@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { ThemeContext } from '../App';
 import { motion } from 'framer-motion';
+import authService from '../services/auth';
 
 const THEME_META = {
     abyss:         { label: 'Abyss',         colors: ['#6d28d9', '#0284c7', '#be123c'], desc: 'Deep violet & deep sky blue' },
@@ -28,10 +29,17 @@ const Settings = () => {
     const [hoverTheme, setHoverTheme] = useState(null);
     
     useEffect(() => {
-        const savedAlpha = localStorage.getItem('recsys_alpha');
-        const savedBeta = localStorage.getItem('recsys_beta');
-        if (savedAlpha) setAlpha(parseFloat(savedAlpha));
-        if (savedBeta) setBeta(parseFloat(savedBeta));
+        const loadSettings = () => {
+            const savedAlpha = localStorage.getItem('recsys_alpha');
+            const savedBeta = localStorage.getItem('recsys_beta');
+            if (savedAlpha) setAlpha(parseFloat(savedAlpha));
+            if (savedBeta) setBeta(parseFloat(savedBeta));
+        };
+        
+        loadSettings();
+        
+        window.addEventListener('preferencesUpdated', loadSettings);
+        return () => window.removeEventListener('preferencesUpdated', loadSettings);
     }, []);
 
     // Live preview on hover
@@ -50,11 +58,18 @@ const Settings = () => {
         setSaved(false);
     };
 
-    const saveSettings = () => {
+    const saveSettings = async () => {
         localStorage.setItem('recsys_alpha', alpha);
         localStorage.setItem('recsys_beta', beta);
         
-        setSaved(true);
+        try {
+            if (authService.isAuthenticated()) {
+                await authService.syncPreferencesToServer();
+            }
+            setSaved(true);
+        } catch (err) {
+            console.error('Failed to sync settings:', err);
+        }
         setTimeout(() => setSaved(false), 2000);
     };
 

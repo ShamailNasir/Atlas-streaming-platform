@@ -110,7 +110,7 @@ export const AuthForm = ({ onAuthSuccess, onCancel }) => {
                 const res = await authService.register(name, email, password);
                 user = res.user;
             }
-            try { await authService.fetchLibraryFromServer(); } catch (err) {}
+            try { await authService.mergeAndSyncLibraryOnLogin(); } catch (err) {}
             window.dispatchEvent(new Event('libraryUpdated'));
             
             if (onAuthSuccess) onAuthSuccess(user);

@@ -95,7 +95,7 @@ const Login = ({ onAuthSuccess }) => {
         try {
             const { default: authService } = await import('../services/auth');
             const { token, user } = await authService.login(email, password);
-            try { await authService.fetchLibraryFromServer(); } catch (e) {}
+            try { await authService.mergeAndSyncLibraryOnLogin(); } catch (e) {}
             window.dispatchEvent(new Event('libraryUpdated'));
             if (onAuthSuccess) onAuthSuccess(user);
             navigate('/');
