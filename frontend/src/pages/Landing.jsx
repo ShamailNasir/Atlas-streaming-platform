@@ -101,6 +101,7 @@ const LampContainerMerged = ({ children, isAuthMode, isLightsOff }) => {
 
 // ── Device Cluster Section ──
 const DeviceClusterSection = () => {
+    const videoUrl = import.meta.env.VITE_LANDING_VIDEO_URL || "/clip.mp4";
     return (
         <section className="w-full py-24 bg-black relative z-10 flex flex-col items-center font-outfit overflow-hidden">
             <div className="text-center mb-20 z-20 flex flex-col items-center w-full">
@@ -117,7 +118,7 @@ const DeviceClusterSection = () => {
                     {/* Lid */}
                     <div className="relative w-[220px] md:w-[340px] rounded-t-2xl overflow-hidden bg-black p-[4px] md:p-[6px] border border-[#222] shadow-[0_-5px_30px_rgba(0,0,0,0.8),inset_0_0_0_1px_rgba(255,255,255,0.05)]">
                         <div className="relative w-full h-full rounded-t-[14px] overflow-hidden bg-[#050505]" style={{ aspectRatio: '16/10' }}>
-                            <video src="/clip.mp4" autoPlay loop muted playsInline className="w-full h-full object-cover" style={{ filter: 'brightness(1.05) saturate(0.95)', objectPosition: 'center 25%' }} ref={(el) => { if (el) el.playbackRate = 0.6; }} />
+                            <video src={videoUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" style={{ filter: 'brightness(1.05) saturate(0.95)', objectPosition: 'center 25%' }} ref={(el) => { if (el) el.playbackRate = 0.6; }} />
                             {/* Webcam notch / dot */}
                             <div className="absolute top-1 md:top-1.5 left-1/2 -translate-x-1/2 w-1.5 md:w-2 h-1.5 md:h-2 bg-[#111] rounded-full border border-black shadow-[inset_0_0_2px_rgba(255,255,255,0.1)] flex items-center justify-center">
                                 <div className="w-[1px] h-[1px] bg-blue-500/50 rounded-full" />
@@ -139,7 +140,7 @@ const DeviceClusterSection = () => {
                     {/* Screen panel */}
                     <div className="relative w-[360px] md:w-[600px] rounded-lg overflow-hidden bg-black p-[2px] md:p-[2px] border border-[#333] shadow-[0_0_0_1px_#111,0_0_100px_rgba(0,0,0,1)]">
                         <div className="relative w-full h-full bg-[#050505] rounded-md overflow-hidden" style={{ aspectRatio: '16/9' }}>
-                            <video src="/clip.mp4" autoPlay loop muted playsInline className="w-full h-full object-cover" style={{ filter: 'brightness(1.05) saturate(0.95)', objectPosition: 'center 20%' }} ref={(el) => { if (el) el.playbackRate = 0.6; }} />
+                            <video src={videoUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" style={{ filter: 'brightness(1.05) saturate(0.95)', objectPosition: 'center 20%' }} ref={(el) => { if (el) el.playbackRate = 0.6; }} />
                         </div>
                         {/* Micro chin */}
                         <div className="w-full h-[6px] md:h-[8px] bg-gradient-to-r from-[#0a0a0a] via-[#222] to-[#0a0a0a] flex items-center justify-center">
@@ -162,7 +163,7 @@ const DeviceClusterSection = () => {
                         <div className="relative w-full h-full bg-black rounded-[1.8rem] md:rounded-[2.6rem] p-[4px] md:p-[6px]">
                             {/* Actual Screen */}
                             <div className="relative w-full h-full rounded-[1.5rem] md:rounded-[2.2rem] overflow-hidden bg-[#050505]" style={{ aspectRatio: '9/19.5' }}>
-                                <video src="/clip.mp4" autoPlay loop muted playsInline className="w-full h-full object-cover" style={{ filter: 'brightness(1.05) saturate(0.95)', objectPosition: 'center 25%' }} ref={(el) => { if (el) el.playbackRate = 0.6; }} />
+                                <video src={videoUrl} autoPlay loop muted playsInline className="w-full h-full object-cover" style={{ filter: 'brightness(1.05) saturate(0.95)', objectPosition: 'center 25%' }} ref={(el) => { if (el) el.playbackRate = 0.6; }} />
                                 {/* Dynamic Island */}
                                 <div className="absolute top-[8px] md:top-[12px] left-1/2 -translate-x-1/2 w-[28px] md:w-[40px] h-[8px] md:h-[12px] bg-black rounded-full flex items-center justify-end px-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
                                     <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-[#111] shadow-[inset_0_0_2px_rgba(255,255,255,0.2)] flex items-center justify-center">
