@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATLAS — Intelligent Content Recommendation & Streaming Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Space+Mono:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000;
+    --surface: #0a0a0a;
+    --card: #111;
+    --accent: #e8182a;
+    --accent2: #ff6b35;
+    --gold: #c9a84c;
+    --text: #f0ede8;
+    --muted: #666;
+    --dim: #333;
+    --glow: rgba(232,24,42,0.4);
+    --glow2: rgba(201,168,76,0.3);
+    /* Neumorphism shadows for dark theme */
+    --nm-light: rgba(255,255,255,0.04);
+    --nm-dark: rgba(0,0,0,0.8);
+    --nm-shadow: 6px 6px 14px var(--nm-dark), -3px -3px 8px var(--nm-light);
+    --nm-shadow-inset: inset 4px 4px 10px var(--nm-dark), inset -3px -3px 7px var(--nm-light);
+    --nm-shadow-pressed: inset 3px 3px 8px rgba(0,0,0,0.9), inset -2px -2px 6px rgba(255,255,255,0.03);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CURSOR */
+  #cursor {
+    position: fixed; width: 12px; height: 12px;
+    background: var(--accent); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: difference;
+  }
+  #cursor-ring {
+    position: fixed; width: 36px; height: 36px;
+    border: 1px solid rgba(232,24,42,0.6); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.12s ease;
+  }
+
+  /* PROGRESS BAR */
+  #progress-bar {
+    position: fixed; top: 0; left: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    z-index: 10000; width: 0%; transition: width 0.1s linear;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 48px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+    transition: backdrop-filter 0.3s, background 0.3s;
+  }
+  nav.scrolled {
+    background: rgba(0,0,0,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(232,24,42,0.15);
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif; font-size: 28px;
+    letter-spacing: 6px; color: var(--text); text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 32px; list-style: none; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 10px;
+    letter-spacing: 3px; text-transform: uppercase; transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--accent); }
+
+  section { position: relative; overflow: hidden; }
+
+  /* ══════════════════════════════════
+     HERO
+  ══════════════════════════════════ */
+  #hero {
+    height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: #000; position: relative;
+  }
+
+  /* Hero poster mosaic */
+  .hero-mosaic {
+    position: absolute; inset: 0;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 3px;
+    opacity: 0.18;
+    filter: grayscale(70%);
+    overflow: hidden;
+  }
+  .hero-mosaic img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: transform 8s ease;
+  }
+  .hero-mosaic img:hover { transform: scale(1.1); }
+
+  .hero-vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 10%, rgba(0,0,0,0.88) 80%);
+    z-index: 1;
+  }
+
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center; display: flex; flex-direction: column; align-items: center;
+  }
+  .hero-eyebrow {
+    font-size: 10px; letter-spacing: 6px; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 24px;
+    opacity: 0; animation: fadeUp 1s 0.5s forwards;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 14vw, 180px);
+    letter-spacing: 20px; line-height: 0.9; color: var(--text);
+    opacity: 0; animation: fadeUp 1s 0.7s forwards;
+  }
+  .hero-title .accent-line {
+    display: block; color: var(--accent); font-size: 0.18em;
+    letter-spacing: 8px; font-family: 'Space Mono', monospace;
+    font-weight: 400; margin-top: 8px;
+  }
+  .hero-tagline {
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+    font-size: 18px; color: var(--muted); margin-top: 32px;
+    letter-spacing: 2px; opacity: 0; animation: fadeUp 1s 1s forwards;
+  }
+  .hero-cta {
+    display: inline-flex; align-items: center; gap: 12px;
+    margin-top: 48px; padding: 14px 36px;
+    border: 1px solid var(--accent); color: var(--text);
+    font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+    text-decoration: none; transition: background 0.3s, box-shadow 0.3s;
+    opacity: 0; animation: fadeUp 1s 1.3s forwards;
+    box-shadow: var(--nm-shadow);
+    background: #0e0e0e;
+  }
+  .hero-cta:hover { background: var(--accent); box-shadow: 0 0 40px var(--glow); }
+
+  .hero-scroll-hint {
+    position: absolute; bottom: 40px; left: 50%;
+    transform: translateX(-50%); z-index: 2;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 9px; letter-spacing: 3px; text-transform: uppercase;
+    opacity: 0; animation: fadeUp 1s 1.8s forwards;
+  }
+  .scroll-line {
+    width: 1px; height: 48px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+
+  /* ══════════════════════════════════
+     POSTER CAROUSEL ROW (reusable)
+  ══════════════════════════════════ */
+  .poster-row-section {
+    padding: 0 0 16px;
+    background: var(--bg);
+    position: relative;
+    overflow: hidden;
+  }
+  .poster-row-label {
+    font-size: 9px; letter-spacing: 4px; color: var(--accent);
+    text-transform: uppercase; padding: 24px 48px 16px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .poster-row-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--dim), transparent);
+  }
+  .poster-scroll {
+    display: flex; gap: 12px; padding: 0 48px 12px;
+    overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .poster-scroll::-webkit-scrollbar { display: none; }
+  .poster-card {
+    flex-shrink: 0; width: 130px;
+    scroll-snap-align: start; position: relative;
+    cursor: pointer;
+    border-radius: 6px; overflow: hidden;
+    box-shadow: var(--nm-shadow);
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .poster-card:hover {
+    transform: translateY(-8px) scale(1.04);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.9), 0 0 20px var(--glow);
+    border-color: rgba(232,24,42,0.35);
+    z-index: 10;
+  }
+  .poster-card img {
+    width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block;
+  }
+  .poster-card .poster-info {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.95) 60%, transparent);
+    padding: 24px 8px 8px;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .poster-card:hover .poster-info { opacity: 1; }
+  .poster-card .poster-title {
+    font-size: 9px; letter-spacing: 1px; color: var(--text);
+    text-transform: uppercase; line-height: 1.3;
+  }
+  .poster-card .poster-meta {
+    font-size: 8px; color: var(--accent); margin-top: 2px;
+  }
+
+  /* Wide banner card for featured items */
+  .banner-card {
+    flex-shrink: 0; width: 240px; scroll-snap-align: start;
+    position: relative; cursor: pointer; border-radius: 6px; overflow: hidden;
+    box-shadow: var(--nm-shadow);
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .banner-card:hover {
+    transform: translateY(-8px) scale(1.03);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.9), 0 0 24px var(--glow2);
+    border-color: rgba(201,168,76,0.35);
+  }
+  .banner-card img {
+    width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block;
+    filter: brightness(0.85);
+    transition: filter 0.4s;
+  }
+  .banner-card:hover img { filter: brightness(1); }
+  .banner-card .banner-info {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.95) 50%, transparent);
+    padding: 28px 12px 12px;
+  }
+  .banner-card .banner-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 16px;
+    letter-spacing: 2px; color: var(--text);
+  }
+  .banner-card .banner-tag {
+    font-size: 8px; letter-spacing: 2px; color: var(--gold);
+    text-transform: uppercase; margin-top: 2px;
+  }
+
+  /* ══════════════════════════════════
+     VISION
+  ══════════════════════════════════ */
+  #vision {
+    min-height: 100vh; background: #000;
+    display: grid; grid-template-columns: 1fr 1fr;
+    align-items: center; padding: 120px 80px; gap: 80px;
+  }
+  .vision-text { position: relative; z-index: 2; }
+  .section-label {
+    display: inline-block; font-size: 9px; letter-spacing: 4px;
+    color: var(--accent); text-transform: uppercase;
+    border-left: 2px solid var(--accent); padding-left: 12px; margin-bottom: 24px;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 5vw, 80px);
+    letter-spacing: 4px; line-height: 1; color: var(--text); margin-bottom: 24px;
+  }
+  .section-body {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px; line-height: 1.8; color: rgba(240,237,232,0.7);
+  }
+  .vision-collage { position: relative; height: 520px; }
+  .vision-collage img {
+    position: absolute; border: 1px solid rgba(232,24,42,0.2); object-fit: cover;
+    border-radius: 4px;
+    box-shadow: var(--nm-shadow);
+    transition: transform 0.4s, z-index 0s, box-shadow 0.4s;
+  }
+  .vision-collage img:hover {
+    z-index: 10; transform: scale(1.04);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8), 0 0 30px var(--glow);
+  }
+  .vc1 { width: 60%; height: 52%; top: 0; left: 0; z-index: 3; }
+  .vc2 { width: 48%; height: 42%; top: 8%; right: 0; z-index: 2; }
+  .vc3 { width: 55%; height: 46%; bottom: 0; left: 8%; z-index: 2; }
+  .vc4 { width: 44%; height: 40%; bottom: 8%; right: 2%; z-index: 3; }
+
+  /* ══════════════════════════════════
+     TECH STACK
+  ══════════════════════════════════ */
+  #techstack {
+    min-height: 100vh; background: #000;
+    padding: 120px 80px; position: relative;
+  }
+  .tech-grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(232,24,42,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,24,42,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .tech-header { text-align: center; margin-bottom: 80px; position: relative; z-index: 2; }
+  .tech-layers {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 16px; position: relative; z-index: 2;
+  }
+  .tech-layer {
+    background: #0e0e0e;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 32px 24px; position: relative; overflow: hidden;
+    box-shadow: var(--nm-shadow);
+    transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    cursor: default;
+  }
+  .tech-layer::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.4s;
+  }
+  .tech-layer:hover::before { transform: scaleX(1); }
+  .tech-layer:hover {
+    border-color: rgba(232,24,42,0.3);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(0,0,0,0.8), -2px -2px 6px rgba(255,255,255,0.03);
+  }
+  .tech-layer-num {
+    font-size: 48px; font-family: 'Bebas Neue', sans-serif;
+    color: rgba(232,24,42,0.1); line-height: 1; margin-bottom: 8px;
+  }
+  .tech-layer-title {
+    font-size: 10px; letter-spacing: 3px; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 16px;
+  }
+  .tech-items { list-style: none; }
+  .tech-items li {
+    font-size: 12px; color: rgba(240,237,232,0.6);
+    padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .tech-items li::before {
+    content: ''; width: 4px; height: 4px;
+    background: var(--accent); border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* ══════════════════════════════════
+     ML ENGINE
+  ══════════════════════════════════ */
+  #ml-engine { min-height: 200vh; position: relative; }
+  .ml-sticky {
+    position: sticky; top: 0; height: 100vh;
+    display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; background: #000;
+  }
+  .ml-left {
+    padding: 80px; display: flex; flex-direction: column; justify-content: center;
+    position: relative; z-index: 2;
+  }
+  .ml-cards { display: flex; flex-direction: column; gap: 16px; margin-top: 40px; }
+  .ml-card {
+    background: #0e0e0e;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 20px; position: relative; overflow: hidden;
+    box-shadow: var(--nm-shadow);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .ml-card.active {
+    border-color: var(--accent);
+    background: #120404;
+    box-shadow: 0 0 0 1px rgba(232,24,42,0.2), var(--nm-shadow);
+  }
+  .ml-card-label {
+    font-size: 9px; letter-spacing: 3px; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .ml-card-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px;
+    letter-spacing: 2px; margin-bottom: 6px;
+  }
+  .ml-card-desc { font-size: 11px; color: rgba(240,237,232,0.5); line-height: 1.6; }
+  .ml-right { position: relative; overflow: hidden; }
+  .ml-right img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.5; transition: opacity 0.6s;
+  }
+  .ml-right::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, #000 0%, transparent 60%); z-index: 1;
+  }
+  .ml-neural { position: absolute; inset: 0; z-index: 2; opacity: 0.3; }
+
+  /* ══════════════════════════════════
+     THEMES UX
+  ══════════════════════════════════ */
+  #themes-ux { min-height: 100vh; background: #000; padding: 120px 80px; position: relative; }
+  .themes-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 14px; margin-top: 60px;
+  }
+  .theme-swatch {
+    height: 120px; position: relative; overflow: hidden; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.08); border-radius: 10px;
+    box-shadow: var(--nm-shadow);
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .theme-swatch:hover {
+    transform: scale(1.06);
+    border-color: rgba(255,255,255,0.3);
+    z-index: 5;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.8), -2px -2px 6px rgba(255,255,255,0.04);
+  }
+  .theme-swatch::after {
+    content: attr(data-name); position: absolute; bottom: 8px; left: 50%;
+    transform: translateX(-50%); font-size: 8px; letter-spacing: 2px;
+    text-transform: uppercase; color: rgba(255,255,255,0.8); white-space: nowrap;
+  }
+  .t-obsidian { background: linear-gradient(135deg, #000 0%, #111 100%); border-color: #333; }
+  .t-synthwave { background: linear-gradient(135deg, #1a0033 0%, #ff0080 50%, #7700ff 100%); }
+  .t-matrix { background: linear-gradient(135deg, #001200 0%, #00ff41 100%); }
+  .t-volcano { background: linear-gradient(135deg, #1a0000 0%, #ff3a00 100%); }
+  .t-frost { background: linear-gradient(135deg, #0a1628 0%, #4a90d9 100%); }
+  .t-gold { background: linear-gradient(135deg, #1a1200 0%, #c9a84c 100%); }
+  .t-crimson { background: linear-gradient(135deg, #1a0000 0%, #e8182a 100%); }
+  .t-midnight { background: linear-gradient(135deg, #050510 0%, #3333ff 100%); }
+  .t-rose { background: linear-gradient(135deg, #1a0010 0%, #ff6eb4 100%); }
+  .t-slate { background: linear-gradient(135deg, #0a0a0a 0%, #708090 100%); }
+
+  .themes-features {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 16px; margin-top: 40px;
+  }
+  .theme-feat {
+    background: #0e0e0e;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 28px;
+    box-shadow: var(--nm-shadow);
+    transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+  }
+  .theme-feat:hover {
+    border-color: rgba(232,24,42,0.3);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.8), -2px -2px 6px rgba(255,255,255,0.03);
+  }
+  .theme-feat-icon { font-size: 32px; margin-bottom: 12px; }
+  .theme-feat h4 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 20px;
+    letter-spacing: 2px; margin-bottom: 8px;
+  }
+  .theme-feat p { font-size: 11px; color: rgba(240,237,232,0.5); line-height: 1.7; }
+
+  /* ══════════════════════════════════
+     STREAMING
+  ══════════════════════════════════ */
+  #streaming { min-height: 100vh; background: #000; position: relative; }
+  .streaming-hero { position: relative; height: 60vh; overflow: hidden; }
+  .streaming-hero img {
+    width: 100%; height: 100%; object-fit: cover; opacity: 0.4;
+    transform: scale(1.05); transition: transform 8s ease;
+  }
+  .streaming-hero:hover img { transform: scale(1); }
+  .streaming-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 20%, #000 100%);
+    display: flex; align-items: flex-end; padding: 60px 80px;
+  }
+  .streaming-content {
+    padding: 0 80px 80px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start;
+  }
+  .feature-list { list-style: none; margin-top: 32px; }
+  .feature-list li {
+    display: flex; gap: 20px; padding: 18px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06); align-items: flex-start;
+  }
+  .feat-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 32px;
+    color: var(--accent); line-height: 1; flex-shrink: 0; width: 40px;
+  }
+  .feat-text h5 {
+    font-size: 12px; letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 4px; color: var(--text);
+  }
+  .feat-text p {
+    font-size: 13px; color: rgba(240,237,232,0.5); line-height: 1.6;
+    font-family: 'Cormorant Garamond', serif;
+  }
+  .streaming-screenshots {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 32px;
+  }
+  .streaming-screenshots img {
+    width: 100%; aspect-ratio: 16/10; object-fit: cover;
+    border: 1px solid var(--dim); border-radius: 6px;
+    box-shadow: var(--nm-shadow);
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+  }
+  .streaming-screenshots img:hover {
+    transform: scale(1.03);
+    border-color: rgba(232,24,42,0.4);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.9), -2px -2px 6px rgba(255,255,255,0.03);
+  }
+
+  /* ══════════════════════════════════
+     CATALOG
+  ══════════════════════════════════ */
+  #catalog { min-height: 100vh; background: #000; padding: 120px 80px; }
+  .catalog-showcase {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 10px; margin-top: 60px;
+  }
+  .catalog-item {
+    position: relative; overflow: hidden; cursor: pointer; aspect-ratio: 3/2;
+    border-radius: 8px;
+    box-shadow: var(--nm-shadow);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .catalog-item img {
+    width: 100%; height: 100%; object-fit: cover; filter: brightness(0.7);
+    transition: filter 0.4s, transform 0.5s;
+  }
+  .catalog-item:hover img { filter: brightness(1); transform: scale(1.05); }
+  .catalog-item-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+    display: flex; align-items: flex-end; padding: 20px;
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .catalog-item:hover .catalog-item-overlay { opacity: 1; }
+  .catalog-item-overlay span {
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent);
+  }
+
+  /* ══════════════════════════════════
+     SECURITY
+  ══════════════════════════════════ */
+  #security { min-height: 100vh; background: #000; padding: 120px 80px; position: relative; }
+  .security-inner { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; }
+  .stat-box {
+    background: #0e0e0e;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 24px; text-align: center;
+    box-shadow: var(--nm-shadow);
+    transition: border-color 0.3s, background 0.3s, transform 0.3s, box-shadow 0.3s;
+  }
+  .stat-box:hover {
+    border-color: rgba(201,168,76,0.35);
+    background: #0e0d07;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.8), -2px -2px 6px rgba(255,255,255,0.03);
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 44px;
+    color: var(--gold); letter-spacing: 2px;
+  }
+  .stat-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+  .profile-img-wrap { position: relative; }
+  .profile-img-wrap img { width: 100%; border: 1px solid var(--dim); border-radius: 8px; box-shadow: var(--nm-shadow); }
+  .profile-glow {
+    position: absolute; inset: -20px;
+    background: radial-gradient(ellipse, var(--glow2) 0%, transparent 70%); z-index: -1;
+  }
+  .settings-showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .settings-showcase img {
+    width: 100%; border: 1px solid var(--dim); border-radius: 6px;
+    box-shadow: var(--nm-shadow);
+    transition: border-color 0.3s; height: 160px; object-fit: cover;
+  }
+  .settings-showcase img:hover { border-color: var(--gold); }
+
+  /* ══════════════════════════════════
+     DEV PHASES
+  ══════════════════════════════════ */
+  #devphases { min-height: 100vh; background: #000; padding: 120px 80px; position: relative; }
+  .phases-timeline { position: relative; margin-top: 80px; }
+  .phases-timeline::before {
+    content: ''; position: absolute; left: 80px; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(to bottom, var(--accent), var(--gold), transparent);
+  }
+  .phase {
+    display: grid; grid-template-columns: 160px 1fr;
+    gap: 40px; padding: 36px 0; position: relative;
+  }
+  .phase::before {
+    content: ''; position: absolute; left: 74px; top: 44px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid #000;
+    box-shadow: 0 0 20px var(--glow);
+    transition: transform 0.3s;
+  }
+  .phase:hover::before { transform: scale(1.4); }
+  .phase-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 72px;
+    color: rgba(232,24,42,0.1); line-height: 1; text-align: right;
+    padding-right: 20px; transition: color 0.3s;
+  }
+  .phase:hover .phase-num { color: rgba(232,24,42,0.25); }
+  .phase-content { padding-top: 8px; }
+  .phase-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: 30px;
+    letter-spacing: 3px; margin-bottom: 6px;
+  }
+  .phase-desc {
+    font-family: 'Cormorant Garamond', serif; font-size: 15px;
+    color: rgba(240,237,232,0.5); line-height: 1.7; max-width: 600px;
+  }
+
+  /* ══════════════════════════════════
+     SUMMARY
+  ══════════════════════════════════ */
+  #summary {
+    min-height: 100vh; background: #000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; text-align: center; overflow: hidden;
+  }
+  .summary-bg {
+    position: absolute; inset: 0;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr); gap: 2px;
+    opacity: 0.12; filter: grayscale(80%);
+  }
+  .summary-bg img { width: 100%; height: 100%; object-fit: cover; }
+  .summary-vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.96) 80%);
+  }
+  .summary-content { position: relative; z-index: 2; max-width: 800px; padding: 0 40px; }
+  .summary-title {
+    font-family: 'Bebas Neue', sans-serif; font-size: clamp(60px, 8vw, 120px);
+    letter-spacing: 12px; margin: 24px 0;
+    background: linear-gradient(135deg, var(--text) 30%, var(--accent) 70%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .summary-sub {
+    font-family: 'Cormorant Garamond', serif; font-size: 20px;
+    font-style: italic; color: rgba(240,237,232,0.6); line-height: 1.8; margin-bottom: 40px;
+  }
+  .takeaways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 48px; }
+  .takeaway {
+    background: #0e0404;
+    border: 1px solid rgba(232,24,42,0.2);
+    border-radius: 10px; padding: 20px; text-align: left;
+    box-shadow: var(--nm-shadow);
+    transition: background 0.3s, transform 0.3s, box-shadow 0.3s;
+  }
+  .takeaway:hover {
+    background: #120606;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 28px rgba(0,0,0,0.8), -2px -2px 6px rgba(255,255,255,0.03);
+  }
+  .takeaway h6 {
+    font-size: 10px; letter-spacing: 2px; color: var(--accent);
+    text-transform: uppercase; margin-bottom: 6px;
+  }
+  .takeaway p { font-size: 11px; color: rgba(240,237,232,0.5); line-height: 1.6; }
+  .built-with {
+    font-size: 9px; letter-spacing: 3px; color: var(--muted);
+    text-transform: uppercase; margin-top: 40px;
+  }
+  .built-with span { color: var(--accent); }
+
+  /* ══════════════════════════════════
+     SHARED UTILITIES
+  ══════════════════════════════════ */
+  .reveal { opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+  .reveal-left { opacity: 0; transform: translateX(-40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal-left.visible { opacity: 1; transform: none; }
+  .reveal-right { opacity: 0; transform: translateX(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal-right.visible { opacity: 1; transform: none; }
+
+  .divider { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, var(--dim), transparent); }
+
+  /* TICKER */
+  .ticker-wrap {
+    overflow: hidden; border-top: 1px solid var(--dim);
+    border-bottom: 1px solid var(--dim); padding: 16px 0; background: var(--surface);
+  }
+  .ticker { display: flex; gap: 60px; animation: ticker 20s linear infinite; white-space: nowrap; }
+  .ticker span { font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 4px; color: var(--dim); }
+  .ticker span.accent { color: var(--accent); }
+
+  /* SLIDE COUNTER */
+  #slide-counter {
+    position: fixed; right: 32px; top: 50%; transform: translateY(-50%);
+    z-index: 1000; display: flex; flex-direction: column; gap: 12px;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--dim);
+    cursor: pointer; transition: background 0.3s, transform 0.3s;
+  }
+  .dot.active { background: var(--accent); transform: scale(1.4); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #000; }
+  ::-webkit-scrollbar-thumb { background: var(--accent); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scrollPulse { 0%, 100% { opacity: 0.4; transform: scaleY(1); } 50% { opacity: 1; transform: scaleY(1.3); } }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+  /* Fallback for broken images */
+  img { background: #111; }
+  img.poster-fallback-bg { background: linear-gradient(135deg, #1a0a0a, #0a0a1a); }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="progress-bar"></div>
+
+<div id="slide-counter">
+  <div class="dot active"  onclick="document.getElementById('hero').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('vision').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('techstack').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('ml-engine').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('themes-ux').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('streaming').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('security').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('devphases').scrollIntoView({behavior:'smooth'})"></div>
+  <div class="dot" onclick="document.getElementById('summary').scrollIntoView({behavior:'smooth'})"></div>
+</div>
+
+<nav id="navbar">
+  <a class="nav-logo" href="#hero">ATL<span>A</span>S</a>
+  <ul class="nav-links">
+    <li><a href="#vision">Vision</a></li>
+    <li><a href="#techstack">Stack</a></li>
+    <li><a href="#ml-engine">ML Engine</a></li>
+    <li><a href="#themes-ux">UX</a></li>
+    <li><a href="#streaming">Streaming</a></li>
+    <li><a href="#catalog">Catalog</a></li>
+    <li><a href="#summary">Summary</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section id="hero">
+  <!-- Poster mosaic bg using TMDB CDN -->
+  <div class="hero-mosaic">
+    <!-- Movies -->
+    <img src="https://image.tmdb.org/t/p/w300/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/rktDFPbfHfUbArZ6OOOKsXcv0Bm.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/iuFNMS8vlbQ6NLMsGhgZEiHVLc.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/9yBVqNruk6Ykrwc32qOrPV8Yn2v.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/z1p34vh7dEOnLDmyCrlUVLuoDzd.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/hek3koDUyRQk7FIhPXsa6mT2Zc3.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/7lyBcpYB0Qt8gYhXYaEZUNlNQAv.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/5KCVkau1HEl7ZzSPeg4ThRWDRSs.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/yFihWxQcmqcaBR31QM6Y8gT6aYV.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/qNBAXBIQlnOThrVvA6mA2B5ggkM.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/bQXAqRx2Fgc46uCVWgoPz5L5Dtr.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/5YZbUmjbMa3ClvSW1Wj3D6XGkVA.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/8I37NtDffNV7AKknu4CFO5aAnmh.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w300/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg" alt="">
+  </div>
+  <div class="hero-vignette"></div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">Web Technology Presentation — 2025</p>
+    <h1 class="hero-title">
+      ATLAS
+      <span class="accent-line">Intelligent Content Recommendation & Streaming</span>
+    </h1>
+    <p class="hero-tagline">Stream like never before. Personalized. Cinematic. Intelligent.</p>
+    <a class="hero-cta" href="#vision">
+      Explore the Platform
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="1.5"/>
+      </svg>
+    </a>
+  </div>
+  <div class="hero-scroll-hint">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="accent">ATLAS</span><span>React 18</span><span>·</span>
+    <span>FastAPI</span><span>·</span><span>Machine Learning</span><span>·</span>
+    <span>SQLite</span><span>·</span><span>TF-IDF</span><span>·</span>
+    <span>KNN</span><span>·</span><span>JWT Auth</span><span>·</span><span>15 Themes</span><span>·</span>
+    <span class="accent">ATLAS</span><span>React 18</span><span>·</span>
+    <span>FastAPI</span><span>·</span><span>Machine Learning</span><span>·</span>
+    <span>SQLite</span><span>·</span><span>TF-IDF</span><span>·</span>
+    <span>KNN</span><span>·</span><span>JWT Auth</span><span>·</span><span>15 Themes</span><span>·</span>
+  </div>
+</div>
+
+<!-- ═══════════ FEATURED BANNERS ═══════════ -->
+<div class="poster-row-section">
+  <div class="poster-row-label">🔥 Trending Now</div>
+  <div class="poster-scroll">
+    <div class="banner-card">
+      <img src="https://image.tmdb.org/t/p/w780/9bbr5pDclaXGPBuFMeVMFhS3Uoc.jpg" alt="Dune Part Two">
+      <div class="banner-info"><div class="banner-title">Dune: Part Two</div><div class="banner-tag">Sci-Fi · 2024</div></div>
+    </div>
+    <div class="banner-card">
+      <img src="https://image.tmdb.org/t/p/w780/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" alt="Oppenheimer">
+      <div class="banner-info"><div class="banner-title">Oppenheimer</div><div class="banner-tag">Drama · 2023</div></div>
+    </div>
+    <div class="banner-card">
+      <img src="https://image.tmdb.org/t/p/w780/mDfJG3LC3Dqb67AZ52x3Z0jU0uB.jpg" alt="Poor Things">
+      <div class="banner-info"><div class="banner-title">Poor Things</div><div class="banner-tag">Fantasy · 2023</div></div>
+    </div>
+    <div class="banner-card">
+      <img src="https://image.tmdb.org/t/p/w780/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg" alt="Alien Romulus">
+      <div class="banner-info"><div class="banner-title">Alien: Romulus</div><div class="banner-tag">Horror · 2024</div></div>
+    </div>
+    <div class="banner-card">
+      <img src="https://image.tmdb.org/t/p/w780/NpEaa2hvxlqsUXZ1gR7m3TU1lEd.jpg" alt="Deadpool Wolverine">
+      <div class="banner-info"><div class="banner-title">Deadpool &amp; Wolverine</div><div class="banner-tag">Action · 2024</div></div>
+    </div>
+    <div class="banner-card">
+      <img src="https://image.tmdb.org/t/p/w780/fqv8v6AycXKXkDeEfb6VTGMlsq4.jpg" alt="Avatar">
+      <div class="banner-info"><div class="banner-title">Avatar: The Way of Water</div><div class="banner-tag">Sci-Fi · 2022</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MOVIE POSTER ROW ═══════════ -->
+<div class="poster-row-section">
+  <div class="poster-row-label">🎬 Movies</div>
+  <div class="poster-scroll">
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg" alt="Inception"><div class="poster-info"><div class="poster-title">Inception</div><div class="poster-meta">★ 8.8</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" alt="Interstellar"><div class="poster-info"><div class="poster-title">Interstellar</div><div class="poster-meta">★ 8.6</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg" alt="The Dark Knight"><div class="poster-info"><div class="poster-title">The Dark Knight</div><div class="poster-meta">★ 9.0</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg" alt="Blade Runner 2049"><div class="poster-info"><div class="poster-title">Blade Runner 2049</div><div class="poster-meta">★ 8.0</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg" alt="The Shawshank Redemption"><div class="poster-info"><div class="poster-title">Shawshank Redemption</div><div class="poster-meta">★ 9.3</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg" alt="Parasite"><div class="poster-info"><div class="poster-title">Parasite</div><div class="poster-meta">★ 8.5</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/rktDFPbfHfUbArZ6OOOKsXcv0Bm.jpg" alt="Whiplash"><div class="poster-info"><div class="poster-title">Whiplash</div><div class="poster-meta">★ 8.5</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/iuFNMS8vlbQ6NLMsGhgZEiHVLc.jpg" alt="The Godfather"><div class="poster-info"><div class="poster-title">The Godfather</div><div class="poster-meta">★ 9.2</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/9yBVqNruk6Ykrwc32qOrPV8Yn2v.jpg" alt="Joker"><div class="poster-info"><div class="poster-title">Joker</div><div class="poster-meta">★ 8.4</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/z1p34vh7dEOnLDmyCrlUVLuoDzd.jpg" alt="Fight Club"><div class="poster-info"><div class="poster-title">Fight Club</div><div class="poster-meta">★ 8.8</div></div></div>
+  </div>
+</div>
+
+<!-- ═══════════ ANIME ROW ═══════════ -->
+<div class="poster-row-section">
+  <div class="poster-row-label">⛩ Anime</div>
+  <div class="poster-scroll">
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/hek3koDUyRQk7FIhPXsa6mT2Zc3.jpg" alt="Attack on Titan"><div class="poster-info"><div class="poster-title">Attack on Titan</div><div class="poster-meta">★ 9.0</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/7lyBcpYB0Qt8gYhXYaEZUNlNQAv.jpg" alt="Demon Slayer"><div class="poster-info"><div class="poster-title">Demon Slayer</div><div class="poster-meta">★ 8.7</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg" alt="Jujutsu Kaisen"><div class="poster-info"><div class="poster-title">Jujutsu Kaisen</div><div class="poster-meta">★ 8.7</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" alt="Fullmetal Alchemist"><div class="poster-info"><div class="poster-title">FMA: Brotherhood</div><div class="poster-meta">★ 9.1</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/5KCVkau1HEl7ZzSPeg4ThRWDRSs.jpg" alt="One Piece"><div class="poster-info"><div class="poster-title">One Piece</div><div class="poster-meta">★ 8.9</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/yFihWxQcmqcaBR31QM6Y8gT6aYV.jpg" alt="Hunter x Hunter"><div class="poster-info"><div class="poster-title">Hunter × Hunter</div><div class="poster-meta">★ 9.0</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/qNBAXBIQlnOThrVvA6mA2B5ggkM.jpg" alt="Naruto"><div class="poster-info"><div class="poster-title">Naruto: Shippuden</div><div class="poster-meta">★ 8.7</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/bQXAqRx2Fgc46uCVWgoPz5L5Dtr.jpg" alt="Death Note"><div class="poster-info"><div class="poster-title">Death Note</div><div class="poster-meta">★ 9.0</div></div></div>
+  </div>
+</div>
+
+<!-- ═══════════ TV SERIES ROW ═══════════ -->
+<div class="poster-row-section" style="padding-bottom:40px;">
+  <div class="poster-row-label">📺 Series</div>
+  <div class="poster-scroll">
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/5YZbUmjbMa3ClvSW1Wj3D6XGkVA.jpg" alt="Breaking Bad"><div class="poster-info"><div class="poster-title">Breaking Bad</div><div class="poster-meta">★ 9.5</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/8I37NtDffNV7AKknu4CFO5aAnmh.jpg" alt="Chernobyl"><div class="poster-info"><div class="poster-title">Chernobyl</div><div class="poster-meta">★ 9.4</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/6FfCtAuVAW8XJjZ7eWeLibRLWTw.jpg" alt="True Detective"><div class="poster-info"><div class="poster-title">True Detective</div><div class="poster-meta">★ 8.9</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/49WJfeN0moxb9IPfGn8AIqMGskD.jpg" alt="Game of Thrones"><div class="poster-info"><div class="poster-title">Game of Thrones</div><div class="poster-meta">★ 9.2</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/xJHokMbljvjADYdit5fK5VQsXEG.jpg" alt="Succession"><div class="poster-info"><div class="poster-title">Succession</div><div class="poster-meta">★ 8.9</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/q8eejQcg1bAqImEV8jh8RtBD4uH.jpg" alt="Better Call Saul"><div class="poster-info"><div class="poster-title">Better Call Saul</div><div class="poster-meta">★ 9.0</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/2Gg9VkJZnyK5UE6mMtRMkDJR1Qs.jpg" alt="The Wire"><div class="poster-info"><div class="poster-title">The Wire</div><div class="poster-meta">★ 9.3</div></div></div>
+    <div class="poster-card"><img src="https://image.tmdb.org/t/p/w300/ggFHVNu6YYI5L9pCfOacjizRGt.jpg" alt="Severance"><div class="poster-info"><div class="poster-title">Severance</div><div class="poster-meta">★ 8.7</div></div></div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ═══════════ VISION ═══════════ -->
+<section id="vision">
+  <div class="vision-text reveal-left">
+    <span class="section-label">01 — Project Vision</span>
+    <h2 class="section-title">A CINEMATIC PORTAL FOR YOUR TASTE</h2>
+    <p class="section-body">
+      ATLAS is an intelligent cinematic portal that trains ML models locally — blending personalized recommendations with real-time, server-switchable video streaming.
+    </p>
+    <div class="stat-grid" style="margin-top:40px;">
+      <div class="stat-box"><div class="stat-num">15</div><div class="stat-label">Color Themes</div></div>
+      <div class="stat-box"><div class="stat-num">2</div><div class="stat-label">ML Engines</div></div>
+      <div class="stat-box"><div class="stat-num">5</div><div class="stat-label">Dev Phases</div></div>
+      <div class="stat-box"><div class="stat-num">∞</div><div class="stat-label">Recommendations</div></div>
+    </div>
+  </div>
+
+  <div class="vision-collage reveal-right">
+    <!-- Vision collage: poster images -->
+    <img class="vc1" src="https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg" alt="Inception">
+    <img class="vc2" src="https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" alt="Interstellar">
+    <img class="vc3" src="https://image.tmdb.org/t/p/w500/hek3koDUyRQk7FIhPXsa6mT2Zc3.jpg" alt="Attack on Titan">
+    <img class="vc4" src="https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg" alt="Jujutsu Kaisen">
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ TECH STACK ═══════════ -->
+<section id="techstack">
+  <div class="tech-grid-bg"></div>
+  <div class="tech-header reveal">
+    <span class="section-label">02 — Architecture</span>
+    <h2 class="section-title">THE TECHNOLOGY STACK</h2>
+    <p style="font-family:'Cormorant Garamond',serif; font-size:18px; color:rgba(240,237,232,0.5); max-width:500px; margin:0 auto;">
+      Four specialized layers. One seamless experience.
+    </p>
+  </div>
+
+  <div class="tech-layers reveal">
+    <div class="tech-layer">
+      <div class="tech-layer-num">01</div>
+      <div class="tech-layer-title">Frontend</div>
+      <ul class="tech-items">
+        <li>React 18</li><li>Vite</li><li>TailwindCSS</li>
+        <li>Framer Motion</li><li>CSS Variables</li>
+      </ul>
+    </div>
+    <div class="tech-layer">
+      <div class="tech-layer-num">02</div>
+      <div class="tech-layer-title">Backend API</div>
+      <ul class="tech-items">
+        <li>FastAPI (Python)</li><li>Uvicorn ASGI</li>
+        <li>JWT Auth</li><li>bcrypt</li><li>Async Routers</li>
+      </ul>
+    </div>
+    <div class="tech-layer">
+      <div class="tech-layer-num">03</div>
+      <div class="tech-layer-title">ML Engine</div>
+      <ul class="tech-items">
+        <li>scikit-learn</li><li>TF-IDF</li>
+        <li>KNN Collaborative</li><li>pandas / joblib</li><li>Dynamic Inference</li>
+      </ul>
+    </div>
+    <div class="tech-layer">
+      <div class="tech-layer-num">04</div>
+      <div class="tech-layer-title">Data & APIs</div>
+      <ul class="tech-items">
+        <li>aiosqlite</li><li>TMDB API</li>
+        <li>Torrentio API</li><li>YTS Source</li><li>SQLite DB</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Tech strip: movie backdrop images -->
+  <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:3px; margin-top:16px; position:relative; z-index:2;">
+    <img src="https://image.tmdb.org/t/p/w500/9bbr5pDclaXGPBuFMeVMFhS3Uoc.jpg" style="width:100%;height:140px;object-fit:cover;filter:grayscale(60%) brightness(0.7);transition:filter 0.4s;" onmouseover="this.style.filter='grayscale(0%) brightness(1)'" onmouseout="this.style.filter='grayscale(60%) brightness(0.7)'" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" style="width:100%;height:140px;object-fit:cover;filter:grayscale(60%) brightness(0.7);transition:filter 0.4s;" onmouseover="this.style.filter='grayscale(0%) brightness(1)'" onmouseout="this.style.filter='grayscale(60%) brightness(0.7)'" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/fqv8v6AycXKXkDeEfb6VTGMlsq4.jpg" style="width:100%;height:140px;object-fit:cover;filter:grayscale(60%) brightness(0.7);transition:filter 0.4s;" onmouseover="this.style.filter='grayscale(0%) brightness(1)'" onmouseout="this.style.filter='grayscale(60%) brightness(0.7)'" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/NpEaa2hvxlqsUXZ1gR7m3TU1lEd.jpg" style="width:100%;height:140px;object-fit:cover;filter:grayscale(60%) brightness(0.7);transition:filter 0.4s;" onmouseover="this.style.filter='grayscale(0%) brightness(1)'" onmouseout="this.style.filter='grayscale(60%) brightness(0.7)'" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg" style="width:100%;height:140px;object-fit:cover;filter:grayscale(60%) brightness(0.7);transition:filter 0.4s;" onmouseover="this.style.filter='grayscale(0%) brightness(1)'" onmouseout="this.style.filter='grayscale(60%) brightness(0.7)'" alt="">
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ ML ENGINE ═══════════ -->
+<section id="ml-engine">
+  <div class="ml-sticky">
+    <div class="ml-left">
+      <span class="section-label">03 — Intelligent Brain</span>
+      <h2 class="section-title">HYBRID<br>FILTERING<br>ENGINE</h2>
+
+      <div class="ml-cards">
+        <div class="ml-card active" id="ml-card-1">
+          <div class="ml-card-label">Engine 01 — Content-Based</div>
+          <div class="ml-card-title">THE LIBRARIAN</div>
+          <p class="ml-card-desc">TF-IDF vectors on metadata. Cosine similarity finds nearest titles in conceptual space.</p>
+        </div>
+        <div class="ml-card" id="ml-card-2">
+          <div class="ml-card-label">Engine 02 — Collaborative</div>
+          <div class="ml-card-title">THE CROWD</div>
+          <p class="ml-card-desc">Item-Item KNN on user rating matrices. Surfaces hidden gems from similar viewers.</p>
+        </div>
+        <div class="ml-card" id="ml-card-3">
+          <div class="ml-card-label">Engine 03 — Dynamic Fallback</div>
+          <div class="ml-card-title">LIVE INFERENCE</div>
+          <p class="ml-card-desc">New titles not in local model? TMDB metadata fetched live and vectorized on-the-fly.</p>
+        </div>
+        <div class="ml-card" id="ml-card-4">
+          <div class="ml-card-label">Engine 04 — Hybrid Blend</div>
+          <div class="ml-card-title">THE CURATOR</div>
+          <p class="ml-card-desc">User-tunable slider blends Content and Collaborative signals for full algorithmic control.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="ml-right">
+      <!-- Use a dramatic movie backdrop -->
+      <img src="https://image.tmdb.org/t/p/original/9bbr5pDclaXGPBuFMeVMFhS3Uoc.jpg" alt="ML Visual">
+      <svg class="ml-neural" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="ng" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e8182a" stop-opacity="0.3"/>
+            <stop offset="100%" stop-color="#e8182a" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <g fill="none" stroke="rgba(232,24,42,0.25)" stroke-width="0.5">
+          <line x1="80" y1="100" x2="250" y2="150"/><line x1="80" y1="200" x2="250" y2="150"/>
+          <line x1="80" y1="300" x2="250" y2="250"/><line x1="80" y1="400" x2="250" y2="350"/>
+          <line x1="250" y1="150" x2="420" y2="120"/><line x1="250" y1="250" x2="420" y2="250"/>
+          <line x1="250" y1="350" x2="420" y2="380"/><line x1="80" y1="100" x2="250" y2="250"/>
+          <line x1="80" y1="300" x2="250" y2="150"/>
+        </g>
+        <g fill="rgba(232,24,42,0.5)">
+          <circle cx="80" cy="100" r="5"><animate attributeName="r" values="5;7;5" dur="3s" repeatCount="indefinite"/></circle>
+          <circle cx="80" cy="200" r="5"><animate attributeName="r" values="5;7;5" dur="2.5s" repeatCount="indefinite"/></circle>
+          <circle cx="80" cy="300" r="5"><animate attributeName="r" values="5;7;5" dur="3.5s" repeatCount="indefinite"/></circle>
+          <circle cx="80" cy="400" r="5"><animate attributeName="r" values="5;7;5" dur="2s" repeatCount="indefinite"/></circle>
+          <circle cx="250" cy="150" r="6"><animate attributeName="r" values="6;9;6" dur="2.8s" repeatCount="indefinite"/></circle>
+          <circle cx="250" cy="250" r="6"><animate attributeName="r" values="6;9;6" dur="3.2s" repeatCount="indefinite"/></circle>
+          <circle cx="250" cy="350" r="6"><animate attributeName="r" values="6;9;6" dur="2.3s" repeatCount="indefinite"/></circle>
+          <circle cx="420" cy="120" r="5"><animate attributeName="r" values="5;7;5" dur="3s" repeatCount="indefinite"/></circle>
+          <circle cx="420" cy="250" r="5"><animate attributeName="r" values="5;7;5" dur="2.5s" repeatCount="indefinite"/></circle>
+          <circle cx="420" cy="380" r="5"><animate attributeName="r" values="5;7;5" dur="3.5s" repeatCount="indefinite"/></circle>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ THEMES / UX ═══════════ -->
+<section id="themes-ux">
+  <div class="reveal">
+    <span class="section-label">04 — Dynamic Customization</span>
+    <h2 class="section-title">15 CINEMATIC THEMES</h2>
+    <p class="section-body" style="max-width:600px;">
+      Live CSS variable system — hover any swatch to preview the entire interface before committing.
+    </p>
+  </div>
+
+  <div class="themes-grid reveal">
+    <div class="theme-swatch t-obsidian" data-name="Obsidian"></div>
+    <div class="theme-swatch t-synthwave" data-name="Synthwave"></div>
+    <div class="theme-swatch t-matrix" data-name="Matrix"></div>
+    <div class="theme-swatch t-volcano" data-name="Volcano"></div>
+    <div class="theme-swatch t-frost" data-name="Frost"></div>
+    <div class="theme-swatch t-gold" data-name="Aurelius"></div>
+    <div class="theme-swatch t-crimson" data-name="Crimson"></div>
+    <div class="theme-swatch t-midnight" data-name="Midnight"></div>
+    <div class="theme-swatch t-rose" data-name="Rose Noir"></div>
+    <div class="theme-swatch t-slate" data-name="Slate"></div>
+  </div>
+
+  <div class="themes-features reveal">
+    <div class="theme-feat">
+      <div class="theme-feat-icon">◈</div>
+      <h4>Live Hover Preview</h4>
+      <p>Entire interface repaints on hover — no commit required.</p>
+    </div>
+    <div class="theme-feat">
+      <div class="theme-feat-icon">◧</div>
+      <h4>Grid Column Control</h4>
+      <p>Catalog scales from a 10-column grid to a detailed 3-column layout.</p>
+    </div>
+    <div class="theme-feat">
+      <div class="theme-feat-icon">◎</div>
+      <h4>Framer Motion</h4>
+      <p>All transitions and reveals powered by Framer Motion at 60fps.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ STREAMING ═══════════ -->
+<section id="streaming">
+  <div class="streaming-hero">
+    <img src="https://image.tmdb.org/t/p/original/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" alt="ATLAS Streaming">
+    <div class="streaming-overlay">
+      <div>
+        <span class="section-label">05 — Streaming Engine</span>
+        <h2 class="section-title" style="font-size:clamp(40px,5vw,70px);">ADVANCED MEDIA PLAYER</h2>
+      </div>
+    </div>
+  </div>
+
+  <div class="streaming-content">
+    <div class="reveal-left">
+      <ul class="feature-list">
+        <li>
+          <div class="feat-num">01</div>
+          <div class="feat-text"><h5>Multi-Source Video</h5><p>VidLink, VidSrc & autoembed — instant failover between servers.</p></div>
+        </li>
+        <li>
+          <div class="feat-num">02</div>
+          <div class="feat-text"><h5>Sub/Dub Auto-Detection</h5><p>Detects Anime & K-Drama titles, auto-switches to dual audio servers.</p></div>
+        </li>
+        <li>
+          <div class="feat-num">03</div>
+          <div class="feat-text"><h5>Theater Mode</h5><p>Full-page dim overlay — only the video shines through.</p></div>
+        </li>
+        <li>
+          <div class="feat-num">04</div>
+          <div class="feat-text"><h5>Torrent Integration</h5><p>YTS & Torrentio surface seeders, file sizes and magnet links inline.</p></div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="streaming-screenshots reveal-right">
+      <img src="https://image.tmdb.org/t/p/w500/fqv8v6AycXKXkDeEfb6VTGMlsq4.jpg" alt="Player 1">
+      <img src="https://image.tmdb.org/t/p/w500/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg" alt="Player 2">
+      <img src="https://image.tmdb.org/t/p/w500/NpEaa2hvxlqsUXZ1gR7m3TU1lEd.jpg" alt="Player 3">
+      <img src="https://image.tmdb.org/t/p/w500/mDfJG3LC3Dqb67AZ52x3Z0jU0uB.jpg" alt="Player 4">
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ CATALOG ═══════════ -->
+<section id="catalog">
+  <div class="reveal">
+    <span class="section-label">06 — Smart Catalog</span>
+    <h2 class="section-title">UNIFIED DISCOVERY ENGINE</h2>
+    <p class="section-body" style="max-width:600px;">
+      Instant search across local datasets + TMDB API — results ranked by composite Quality Score. Spam filtered. Always relevant.
+    </p>
+  </div>
+
+  <div class="catalog-showcase reveal">
+    <div class="catalog-item">
+      <img src="https://image.tmdb.org/t/p/w780/9bbr5pDclaXGPBuFMeVMFhS3Uoc.jpg" alt="Browse">
+      <div class="catalog-item-overlay"><span>Browse Catalog</span></div>
+    </div>
+    <div class="catalog-item">
+      <img src="https://image.tmdb.org/t/p/w780/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" alt="Discover">
+      <div class="catalog-item-overlay"><span>Discover</span></div>
+    </div>
+    <div class="catalog-item">
+      <img src="https://image.tmdb.org/t/p/w780/mDfJG3LC3Dqb67AZ52x3Z0jU0uB.jpg" alt="Movie Detail">
+      <div class="catalog-item-overlay"><span>Details Page</span></div>
+    </div>
+  </div>
+
+  <div class="themes-features" style="margin-top:40px;">
+    <div class="theme-feat reveal">
+      <div class="theme-feat-icon">⬡</div>
+      <h4>Quality Score Ranking</h4>
+      <p>Vote count × rating × poster availability. No empty cards.</p>
+    </div>
+    <div class="theme-feat reveal">
+      <div class="theme-feat-icon">⟁</div>
+      <h4>ID Collision Repair</h4>
+      <p>SequenceMatcher auto-heals DB mismatches between local ML & external APIs.</p>
+    </div>
+    <div class="theme-feat reveal">
+      <div class="theme-feat-icon">◉</div>
+      <h4>Content Safety Filter</h4>
+      <p>Suppresses inappropriate results with automatic blacklisting.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ SECURITY ═══════════ -->
+<section id="security">
+  <div class="security-inner">
+    <div class="reveal-left">
+      <span class="section-label">07 — Security & Profiles</span>
+      <h2 class="section-title">SECURE BY<br>ARCHITECTURE</h2>
+      <p class="section-body">
+        JWT stateless auth, bcrypt hashing, async SQLite — built for performance and trust.
+      </p>
+      <div class="stat-grid" style="margin-top:40px;">
+        <div class="stat-box"><div class="stat-num">JWT</div><div class="stat-label">Stateless Auth</div></div>
+        <div class="stat-box"><div class="stat-num">bcrypt</div><div class="stat-label">Password Hashing</div></div>
+        <div class="stat-box"><div class="stat-num">async</div><div class="stat-label">Non-Blocking DB</div></div>
+        <div class="stat-box"><div class="stat-num">debounce</div><div class="stat-label">Smart Sync</div></div>
+      </div>
+    </div>
+
+    <div class="reveal-right">
+      <div class="profile-img-wrap">
+        <div class="profile-glow"></div>
+        <img src="https://image.tmdb.org/t/p/w780/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg" alt="Profile">
+      </div>
+      <div class="settings-showcase" style="margin-top:8px;">
+        <img src="https://image.tmdb.org/t/p/w500/NpEaa2hvxlqsUXZ1gR7m3TU1lEd.jpg" alt="Settings">
+        <img src="https://image.tmdb.org/t/p/w500/fqv8v6AycXKXkDeEfb6VTGMlsq4.jpg" alt="Library">
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ DEV PHASES ═══════════ -->
+<section id="devphases">
+  <div class="reveal" style="text-align:center; margin-bottom:0;">
+    <span class="section-label">08 — Development Lifecycle</span>
+    <h2 class="section-title">FROM DATA TO DEPLOYMENT</h2>
+  </div>
+
+  <div class="phases-timeline">
+    <div class="phase reveal">
+      <div class="phase-num">01</div>
+      <div class="phase-content">
+        <div class="phase-title">Data Preparation</div>
+        <p class="phase-desc">Cleaned raw datasets, generated rating matrices, resolved missing metadata fields.</p>
+      </div>
+    </div>
+    <div class="phase reveal">
+      <div class="phase-num">02</div>
+      <div class="phase-content">
+        <div class="phase-title">ML Model Training</div>
+        <p class="phase-desc">Built and serialized TF-IDF Cosine Similarity and KNN collaborative models with scikit-learn.</p>
+      </div>
+    </div>
+    <div class="phase reveal">
+      <div class="phase-num">03</div>
+      <div class="phase-content">
+        <div class="phase-title">Backend API Setup</div>
+        <p class="phase-desc">FastAPI routers, async SQLite pools, JWT middleware, TMDB and Torrentio integration.</p>
+      </div>
+    </div>
+    <div class="phase reveal">
+      <div class="phase-num">04</div>
+      <div class="phase-content">
+        <div class="phase-title">Frontend Development</div>
+        <p class="phase-desc">React dashboard, 15 theme system, multi-source player, catalog with quality scoring.</p>
+      </div>
+    </div>
+    <div class="phase reveal">
+      <div class="phase-num">05</div>
+      <div class="phase-content">
+        <div class="phase-title">Refinement & Validation</div>
+        <p class="phase-desc">Safety filters, ID collision repair, stream server switching, algorithm blend tuning.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════ SUMMARY ═══════════ -->
+<section id="summary">
+  <div class="summary-bg">
+    <img src="https://image.tmdb.org/t/p/w500/d5iIlFn5s0ImszYzBPb8JPIfbXD.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/hek3koDUyRQk7FIhPXsa6mT2Zc3.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/5YZbUmjbMa3ClvSW1Wj3D6XGkVA.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/kqjL17yufvn9OVLyXYpvtyrFfak.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg" alt="">
+    <img src="https://image.tmdb.org/t/p/w500/8I37NtDffNV7AKknu4CFO5aAnmh.jpg" alt="">
+  </div>
+  <div class="summary-vignette"></div>
+
+  <div class="summary-content reveal">
+    <span class="section-label" style="margin:0 auto 24px; display:block; text-align:center; border-left:none; padding:0 0 8px; border-bottom:1px solid var(--accent);">09 — Course Takeaways</span>
+    <h2 class="summary-title">ATLAS</h2>
+    <p class="summary-sub">Personalized. Cinematic. Intelligent.<br>All in one place.</p>
+
+    <div class="takeaways">
+      <div class="takeaway">
+        <h6>Real-World APIs</h6>
+        <p>TMDB, Torrentio & YTS integration — production-level external API consumption.</p>
+      </div>
+      <div class="takeaway">
+        <h6>ML in Production</h6>
+        <p>scikit-learn models serialized and served via FastAPI — complete ML deployment pipeline.</p>
+      </div>
+      <div class="takeaway">
+        <h6>Full-Stack Security</h6>
+        <p>JWT + bcrypt across the entire stack — real security patterns from auth to storage.</p>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:28px;">
+      <span style="font-size:9px; letter-spacing:2px; color:var(--muted); border:1px solid rgba(255,255,255,0.08); padding:8px 16px; text-transform:uppercase; border-radius:6px; box-shadow:var(--nm-shadow); background:#0e0e0e;">React 18 + Vite</span>
+      <span style="font-size:9px; letter-spacing:2px; color:var(--muted); border:1px solid rgba(255,255,255,0.08); padding:8px 16px; text-transform:uppercase; border-radius:6px; box-shadow:var(--nm-shadow); background:#0e0e0e;">FastAPI</span>
+      <span style="font-size:9px; letter-spacing:2px; color:var(--muted); border:1px solid rgba(255,255,255,0.08); padding:8px 16px; text-transform:uppercase; border-radius:6px; box-shadow:var(--nm-shadow); background:#0e0e0e;">scikit-learn</span>
+      <span style="font-size:9px; letter-spacing:2px; color:var(--muted); border:1px solid rgba(255,255,255,0.08); padding:8px 16px; text-transform:uppercase; border-radius:6px; box-shadow:var(--nm-shadow); background:#0e0e0e;">SQLite + aiosqlite</span>
+      <span style="font-size:9px; letter-spacing:2px; color:var(--muted); border:1px solid rgba(255,255,255,0.08); padding:8px 16px; text-transform:uppercase; border-radius:6px; box-shadow:var(--nm-shadow); background:#0e0e0e;">JWT + bcrypt</span>
+    </div>
+
+    <p class="built-with">Built with precision for Web Technology — <span>ATLAS 2025</span></p>
+  </div>
+</section>
+
+<script>
+  // CURSOR
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+  });
+  (function animRing() {
+    rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15;
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(animRing);
+  })();
+  document.querySelectorAll('a, button, .theme-swatch, .tech-layer, .ml-card, .catalog-item, .phase, .stat-box, .poster-card, .banner-card').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.width='20px'; cursor.style.height='20px'; ring.style.width='56px'; ring.style.height='56px'; });
+    el.addEventListener('mouseleave', () => { cursor.style.width='12px'; cursor.style.height='12px'; ring.style.width='36px'; ring.style.height='36px'; });
+  });
+
+  // PROGRESS BAR
+  const progressBar = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+    progressBar.style.width = pct + '%';
+  });
+
+  // NAV SCROLL
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => { navbar.classList.toggle('scrolled', window.scrollY > 60); });
+
+  // SCROLL REVEAL
+  const reveals = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) setTimeout(() => e.target.classList.add('visible'), 100); });
+  }, { threshold: 0.12 });
+  reveals.forEach(el => observer.observe(el));
+
+  // SLIDE DOTS
+  const sections = ['hero','vision','techstack','ml-engine','themes-ux','streaming','catalog','security','devphases','summary'];
+  const dots = document.querySelectorAll('#slide-counter .dot');
+  window.addEventListener('scroll', () => {
+    let current = 0;
+    sections.forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (el && window.scrollY >= el.offsetTop - window.innerHeight / 2) current = i;
+    });
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+  });
+
+  // ML CARDS AUTO-ACTIVATE
+  const mlSection = document.getElementById('ml-engine');
+  window.addEventListener('scroll', () => {
+    if (!mlSection) return;
+    const rect = mlSection.getBoundingClientRect();
+    const total = mlSection.offsetHeight - window.innerHeight;
+    const scrolled = -rect.top;
+    if (scrolled < 0 || scrolled > total) return;
+    const cardIdx = Math.min(3, Math.floor((scrolled / total) * 4));
+    document.querySelectorAll('.ml-card').forEach((c, i) => c.classList.toggle('active', i === cardIdx));
+  });
+
+  // THEME SWATCHES
+  const themeMap = {
+    't-obsidian':  { '--bg': '#000', '--surface': '#0a0a0a', '--accent': '#e8182a', '--gold': '#888' },
+    't-synthwave': { '--bg': '#1a0033', '--surface': '#2a0050', '--accent': '#ff0080', '--gold': '#7700ff' },
+    't-matrix':    { '--bg': '#001200', '--surface': '#001a00', '--accent': '#00ff41', '--gold': '#00cc33' },
+    't-volcano':   { '--bg': '#1a0000', '--surface': '#200000', '--accent': '#ff3a00', '--gold': '#ff6600' },
+    't-frost':     { '--bg': '#0a1628', '--surface': '#0d1e36', '--accent': '#4a90d9', '--gold': '#7ab8f5' },
+    't-gold':      { '--bg': '#0a0800', '--surface': '#120e00', '--accent': '#c9a84c', '--gold': '#e8c96d' },
+    't-crimson':   { '--bg': '#0a0000', '--surface': '#140000', '--accent': '#e8182a', '--gold': '#c9a84c' },
+    't-midnight':  { '--bg': '#050510', '--surface': '#080820', '--accent': '#4040ff', '--gold': '#8080ff' },
+    't-rose':      { '--bg': '#0a0008', '--surface': '#140010', '--accent': '#ff6eb4', '--gold': '#ffaadd' },
+    't-slate':     { '--bg': '#0a0a0a', '--surface': '#141414', '--accent': '#708090', '--gold': '#90a8b8' },
+  };
+  const root = document.documentElement;
+  const originalVars = { '--bg': '#000', '--surface': '#0a0a0a', '--accent': '#e8182a', '--gold': '#c9a84c' };
+  document.querySelectorAll('.theme-swatch').forEach(swatch => {
+    const cls = [...swatch.classList].find(c => c.startsWith('t-'));
+    if (!cls || !themeMap[cls]) return;
+    swatch.addEventListener('mouseenter', () => Object.entries(themeMap[cls]).forEach(([k,v]) => root.style.setProperty(k,v)));
+    swatch.addEventListener('mouseleave', () => Object.entries(originalVars).forEach(([k,v]) => root.style.setProperty(k,v)));
+    swatch.addEventListener('click', () => Object.assign(originalVars, themeMap[cls]));
+  });
+
+  // AUTO-SCROLL poster rows for visual effect
+  document.querySelectorAll('.poster-scroll').forEach(row => {
+    let paused = false;
+    row.addEventListener('mouseenter', () => paused = true);
+    row.addEventListener('mouseleave', () => paused = false);
+  });
+
+  // IMAGE FALLBACK — show solid gradient if TMDB image fails
+  document.querySelectorAll('img').forEach(img => {
+    img.addEventListener('error', function() {
+      this.style.background = 'linear-gradient(135deg, #1a0a0a 0%, #0a0a1a 100%)';
+      this.style.opacity = '0.6';
+    });
+  });
+</script>
+</body>
+</html>

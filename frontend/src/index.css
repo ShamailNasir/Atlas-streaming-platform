@@ -1,0 +1,438 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ──────────── Theme System via CSS Variables ──────────── */
+:root,
+[data-theme="abyss"] {
+  --bg-primary: #050608;
+  --bg-secondary: #0a0c12;
+  --bg-card: #0f121a;
+  --accent-1: #6d28d9;
+  --accent-2: #0284c7;
+  --accent-3: #be123c;
+  --accent-fg: #ffffff;
+  --text-primary: #f0f2f5;
+  --text-secondary: #8b95a5;
+  --glow-color: rgba(109, 40, 217, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="obsidian"] {
+  --bg-primary: #000000;
+  --bg-secondary: #050505;
+  --bg-card: #0a0a0a;
+  --accent-1: #64748b;
+  --accent-2: #94a3b8;
+  --accent-3: #475569;
+  --accent-fg: #ffffff;
+  --text-primary: #f8fafc;
+  --text-secondary: #64748b;
+  --glow-color: rgba(100, 116, 139, 0.15);
+  --border-subtle: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="eclipse"] {
+  --bg-primary: #0a0a0a;
+  --bg-secondary: #0f0f0f;
+  --bg-card: #141414;
+  --accent-1: #e11d48;
+  --accent-2: #be123c;
+  --accent-3: #9f1239;
+  --accent-fg: #ffffff;
+  --text-primary: #f5f5f5;
+  --text-secondary: #737373;
+  --glow-color: rgba(225, 29, 72, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="midnight-blue"] {
+  --bg-primary: #020617;
+  --bg-secondary: #0a0f1c;
+  --bg-card: #0f1629;
+  --accent-1: #0ea5e9;
+  --accent-2: #3b82f6;
+  --accent-3: #0284c7;
+  --accent-fg: #ffffff;
+  --text-primary: #f1f5f9;
+  --text-secondary: #64748b;
+  --glow-color: rgba(14, 165, 233, 0.2);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="neon"] {
+  --bg-primary: #020402;
+  --bg-secondary: #050a05;
+  --bg-card: #081208;
+  --accent-1: #10b981;
+  --accent-2: #059669;
+  --accent-3: #047857;
+  --accent-fg: #000000;
+  --text-primary: #ecfdf5;
+  --text-secondary: #6ee7b7;
+  --glow-color: rgba(16, 185, 129, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="void"] {
+  --bg-primary: #030005;
+  --bg-secondary: #08000d;
+  --bg-card: #0d0014;
+  --accent-1: #a855f7;
+  --accent-2: #c084fc;
+  --accent-3: #9333ea;
+  --accent-fg: #ffffff;
+  --text-primary: #faf5ff;
+  --text-secondary: #d8b4fe;
+  --glow-color: rgba(168, 85, 247, 0.2);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="ocean"] {
+  --bg-primary: #010a0f;
+  --bg-secondary: #02121a;
+  --bg-card: #031b26;
+  --accent-1: #0ea5e9;
+  --accent-2: #14b8a6;
+  --accent-3: #0284c7;
+  --accent-fg: #ffffff;
+  --text-primary: #e0f2fe;
+  --text-secondary: #bae6fd;
+  --glow-color: rgba(14, 165, 233, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="frost"] {
+  --bg-primary: #05080c;
+  --bg-secondary: #0a0e14;
+  --bg-card: #0f151e;
+  --accent-1: #38bdf8;
+  --accent-2: #7dd3fc;
+  --accent-3: #0284c7;
+  --accent-fg: #000000;
+  --text-primary: #f0f9ff;
+  --text-secondary: #94a3b8;
+  --glow-color: rgba(56, 189, 248, 0.2);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="volcano"] {
+  --bg-primary: #0a0202;
+  --bg-secondary: #0f0303;
+  --bg-card: #140505;
+  --accent-1: #f97316;
+  --accent-2: #ea580c;
+  --accent-3: #c2410c;
+  --accent-fg: #ffffff;
+  --text-primary: #fff7ed;
+  --text-secondary: #fdba74;
+  --glow-color: rgba(249, 115, 22, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="matrix"] {
+  --bg-primary: #000000;
+  --bg-secondary: #030503;
+  --bg-card: #050805;
+  --accent-1: #22c55e;
+  --accent-2: #16a34a;
+  --accent-3: #15803d;
+  --accent-fg: #000000;
+  --text-primary: #f0fdf4;
+  --text-secondary: #4ade80;
+  --glow-color: rgba(34, 197, 94, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="synthwave"] {
+  --bg-primary: #08000f;
+  --bg-secondary: #0c0017;
+  --bg-card: #10001f;
+  --accent-1: #d946ef;
+  --accent-2: #c026d3;
+  --accent-3: #8b5cf6;
+  --accent-fg: #ffffff;
+  --text-primary: #fdf4ff;
+  --text-secondary: #e879f9;
+  --glow-color: rgba(217, 70, 239, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="dracula"] {
+  --bg-primary: #121319;
+  --bg-secondary: #181922;
+  --bg-card: #1e1f29;
+  --accent-1: #ff79c6;
+  --accent-2: #bd93f9;
+  --accent-3: #8be9fd;
+  --accent-fg: #000000;
+  --text-primary: #f8f8f2;
+  --text-secondary: #6272a4;
+  --glow-color: rgba(255, 121, 198, 0.25);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="nord"] {
+  --bg-primary: #181b22;
+  --bg-secondary: #1e222a;
+  --bg-card: #242933;
+  --accent-1: #88c0d0;
+  --accent-2: #81a1c1;
+  --accent-3: #5e81ac;
+  --accent-fg: #000000;
+  --text-primary: #eceff4;
+  --text-secondary: #d8dee9;
+  --glow-color: rgba(136, 192, 208, 0.2);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="monochrome"] {
+  --bg-primary: #000000;
+  --bg-secondary: #050505;
+  --bg-card: #0a0a0a;
+  --accent-1: #e5e5e5;
+  --accent-2: #d4d4d4;
+  --accent-3: #a3a3a3;
+  --accent-fg: #000000;
+  --text-primary: #ffffff;
+  --text-secondary: #a3a3a3;
+  --glow-color: rgba(255, 255, 255, 0.15);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="mocha"] {
+  --bg-primary: #0b0b12;
+  --bg-secondary: #0f0f18;
+  --bg-card: #13131f;
+  --accent-1: #f38ba8;
+  --accent-2: #cba6f7;
+  --accent-3: #89b4fa;
+  --accent-fg: #000000;
+  --text-primary: #cdd6f4;
+  --text-secondary: #a6adc8;
+  --glow-color: rgba(243, 139, 168, 0.2);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+}
+
+/* ──────────── Structural Application ──────────── */
+body {
+  background-color: var(--bg-primary);
+}
+
+/* ──────────── Background Animation Keyframes ──────────── */
+@keyframes moveInCircle {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes moveVertical {
+  0% {
+    transform: translateY(-50%);
+  }
+  50% {
+    transform: translateY(50%);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes moveHorizontal {
+  0% {
+    transform: translateX(-50%) translateY(-10%);
+  }
+  50% {
+    transform: translateX(50%) translateY(10%);
+  }
+  100% {
+    transform: translateX(-50%) translateY(-10%);
+  }
+}
+
+.animate-first {
+  animation: moveVertical 30s ease infinite;
+}
+
+.animate-second {
+  animation: moveInCircle 20s reverse infinite;
+}
+
+.animate-third {
+  animation: moveInCircle 40s linear infinite;
+}
+
+.animate-fourth {
+  animation: moveHorizontal 40s ease infinite;
+}
+
+.animate-fifth {
+  animation: moveInCircle 20s ease infinite;
+}
+
+/* ──────────── Base Styles ──────────── */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  font-family: 'Outfit', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+}
+
+/* ──────────── Scrollbar ──────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.15) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.15);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+/* Hide scrollbar for season/episode horizontal scrolls */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ──────────── Glassmorphism Utilities ──────────── */
+.glass {
+  background: rgba(16, 18, 26, 0.6);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ──────────── Animation Keyframes ──────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 15px var(--glow-color); }
+  50%      { box-shadow: 0 0 30px var(--glow-color), 0 0 60px var(--glow-color); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%      { transform: translateY(-6px); }
+}
+
+@keyframes gradient-shift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes border-glow {
+  0%, 100% { border-color: var(--accent-1); box-shadow: 0 0 8px var(--glow-color); }
+  50%      { border-color: var(--accent-2); box-shadow: 0 0 16px var(--glow-color); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s ease-out forwards;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.04) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.animate-glow {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-gradient {
+  background-size: 200% 200%;
+  animation: gradient-shift 6s ease infinite;
+}
+
+.animate-slide-left {
+  animation: slide-in-left 0.5s ease-out forwards;
+}
+
+.animate-slide-right {
+  animation: slide-in-right 0.5s ease-out forwards;
+}
+
+.animate-scale-in {
+  animation: scale-in 0.4s ease-out forwards;
+}
+
+.animate-border-glow {
+  animation: border-glow 3s ease-in-out infinite;
+}
+
+/* Theme transition for smooth switching */
+*, *::before, *::after {
+  transition-property: background-color, border-color, color;
+  transition-duration: 0.3s;
+  transition-timing-function: ease;
+}
+
+/* Disable theme transition on animations */
+.no-theme-transition,
+.no-theme-transition * {
+  transition-property: none !important;
+}
