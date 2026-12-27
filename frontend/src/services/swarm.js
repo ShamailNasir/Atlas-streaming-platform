@@ -1,3 +1,12 @@
+// Only server-approved files may use the optional hosted transport.
+export function relayUrl({ hash, fileIdx }, env = import.meta.env) {
+    const base = env?.VITE_ATLAS_RELAY;
+    if (!/^https:\/\/[a-z0-9.-]+$/i.test(base) || !/^[a-f0-9]{40}$/.test(hash) ||
+        !Number.isInteger(fileIdx) || fileIdx < 0 || fileIdx > 65535) return null;
+    const key = hash + '/' + fileIdx;
+    return env.VITE_ATLAS_FILES?.split(',').includes(key) ? base + '/video/' + key : null;
+}
+
 export function selectFile(files, item) {
     const media = files.filter(file => /\.(mp4|m4v|webm|mkv|mov)$/i.test(file.name));
     if (item.filename) {

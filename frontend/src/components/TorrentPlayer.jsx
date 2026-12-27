@@ -1,7 +1,7 @@
 import { trackers } from '../services/browserSeeds';
 import VideoTools from './VideoTools';
 import React, { useState, useEffect, useRef } from 'react';
-import { browserClient, selectFile } from '../services/swarm';
+import { browserClient, relayUrl, selectFile } from '../services/swarm';
 
 const button = 'rounded-lg bg-white/10 hover:bg-white/20 px-4 py-2 text-sm font-semibold';
 
@@ -10,12 +10,34 @@ export default function TorrentPlayer({ item, close }) {
     const [error, setError] = useState('');
     const [stats, setStats] = useState('');
     const [notice, setNotice] = useState('');
+    const relay = relayUrl(item);
     const video = useRef(null);
     const panel = useRef(null);
     useEffect(() => { panel.current.scrollIntoView({ behavior: 'auto', block: 'center' }); }, []);
     useEffect(() => {
         if (!mode) return;
         const player = video.current;
+        if (mode === 'relay' && relay) {
+            setStats('Connecting to standard torrent peers…');
+            const failRelay = () => {
+                setError('The server could not stream this release. Try browser peers or another file.');
+                setMode('');
+            };
+            const timeout = setTimeout(failRelay, 65000);
+            player.onerror = failRelay;
+            player.oncanplay = () => {
+                clearTimeout(timeout);
+                setStats('Atlas · standard torrent peers');
+            };
+            player.src = relay;
+            return () => {
+                clearTimeout(timeout);
+                player.onerror = player.oncanplay = null;
+                player.pause();
+                player.removeAttribute('src');
+                player.load();
+            };
+        }
         let client, interval, ended = false, playing = false;
         function fail(message) {
             if (ended) return;
@@ -74,7 +96,7 @@ export default function TorrentPlayer({ item, close }) {
             player.load();
             if (client && !client.destroyed) client.destroy();
         };
-    }, [item, mode]);
+    }, [item, mode, relay]);
 
     function start(next) {
         setError('');
@@ -90,7 +112,7 @@ export default function TorrentPlayer({ item, close }) {
         </div>
         {mode ? <>
             {notice && <p role="status" className="mt-3 text-sm text-amber-200">{notice}</p>}
-            <video key={mode} aria-label={item.title} className="my-3 w-full aspect-video max-h-[65vh] bg-black" ref={video} controls playsInline autoPlay />
+            <video key={mode} crossOrigin={mode === 'relay' ? 'anonymous' : undefined} aria-label={item.title} className="my-3 w-full aspect-video max-h-[65vh] bg-black" ref={video} controls playsInline autoPlay />
             <VideoTools key={'tools-' + mode} video={video} />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm">{stats}</span>
@@ -98,8 +120,9 @@ export default function TorrentPlayer({ item, close }) {
             </div>
         </> : <>
             {error && <p role="alert" className="my-3 text-sm text-amber-200">{error}</p>}
-            <p className="my-3 text-sm text-white/80">Starting a torrent shares your IP with peers, may upload pieces and uses temporary storage. Only stream files you have permission to access.</p>
-            <button className="rounded-lg bg-sky-300 px-4 py-2 text-sm font-semibold text-black hover:bg-sky-200" onClick={() => start('browser')}>Play in browser</button>
+            <p className="my-3 text-sm text-white/80">Direct WebRTC playback shares your IP with peers, may upload pieces and uses temporary storage. Only stream files you have permission to access.</p>
+            <button className="rounded-lg bg-sky-300 px-4 py-2 text-sm font-semibold text-black hover:bg-sky-200" onClick={() => start(relay ? 'relay' : 'browser')}>Play in browser</button>
+            {relay && <button className={button + ' ml-2'} onClick={() => start('browser')}>Use WebRTC instead</button>}
         </>}
     </div>;
 }

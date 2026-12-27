@@ -30,3 +30,14 @@ test('torrent playback selects exact files', () => {
     assert.equal(selectFile(files,{fileIdx:2}),null);
     assert.equal(selectFile(files,{}),null);
 });
+
+test('hosted transport only accepts the exact configured HTTPS release and index', async () => {
+    const { relayUrl } = await import('../src/services/swarm.js');
+    const item = { hash: 'a'.repeat(40), fileIdx: 0 };
+    const env = { VITE_ATLAS_RELAY: 'https://media.example.org', VITE_ATLAS_FILES: item.hash + '/0' };
+    assert.equal(relayUrl(item, env), env.VITE_ATLAS_RELAY + '/video/' + item.hash + '/0');
+    assert.equal(relayUrl(item, {}), null);
+    assert.equal(relayUrl({...item, fileIdx: 1}, env), null);
+    assert.equal(relayUrl({...item, fileIdx: null}, env), null);
+    assert.equal(relayUrl(item, {...env, VITE_ATLAS_RELAY: 'http://localhost'}), null);
+});

@@ -1,3 +1,4 @@
+import { relayUrl } from '../services/swarm';
 import { browserSeeds } from '../services/browserSeeds';
 import TorrentPlayer from './TorrentPlayer';
 import React, { useEffect, useState } from 'react';
@@ -130,6 +131,8 @@ function Results({ items }) {
     const tier = item => (item.seeds > 0 ? 4 : 0) + (item.resolution >= 1080 ? 2 : 0) +
         (item.fileIdx !== null || item.movie ? 1 : 0);
     visible.sort((a, b) => {
+        const serverOrder = Number(Boolean(relayUrl(b))) - Number(Boolean(relayUrl(a)));
+        if (serverOrder) return serverOrder;
         const browserOrder = Number(counts[b.hash] > 0) - Number(counts[a.hash] > 0);
         if (browserOrder) return browserOrder;
         if (sort === 'hd' && tier(a) !== tier(b)) return tier(b) - tier(a);
@@ -200,6 +203,7 @@ function Results({ items }) {
                             <span className={'inline-flex items-center gap-1 ' + (item.seeds > 0 ? 'text-emerald-300' : 'text-white/65')}>
                                 <Users size={14} /> {item.seeds === null ? 'Seeders unknown' : item.seeds + ' total seeders'}
                             </span>
+                            {relayUrl(item) && <span className="text-sky-300">Atlas server</span>}
                             {counts[item.hash] !== undefined && <span className={counts[item.hash] ? 'text-sky-300' : 'text-white/60'}>
                                 {counts[item.hash]} browser {counts[item.hash] === 1 ? 'seed' : 'seeds'} reported
                             </span>}
