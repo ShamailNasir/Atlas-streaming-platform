@@ -1,3 +1,4 @@
+import { AccessibilityProvider } from './components/Accessibility';
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
@@ -42,10 +43,14 @@ function ProtectedRoute({ children }) {
 function AppLayout() {
     return (
         <>
+            <a className="atlas-skip" href="#atlas-main" onClick={event => {
+                event.preventDefault();
+                document.getElementById('atlas-main')?.focus();
+            }}>Skip to content</a>
             <Background />
             <div className="flex min-h-screen text-gray-100 font-sans selection:bg-purple-500 selection:text-white" style={{ backgroundColor: 'transparent' }}>
                 <Sidebar />
-                <div className="flex-1 ml-20 md:ml-24">
+                <main id="atlas-main" tabIndex={-1} className="min-w-0 flex-1 ml-20 md:ml-24">
                     <AnimatePresence mode="wait">
                         <Routes>
                             <Route path="/" element={<Home />} />
@@ -61,7 +66,7 @@ function AppLayout() {
                             <Route path="/profile" element={<Profile />} />
                         </Routes>
                     </AnimatePresence>
-                </div>
+                </main>
             </div>
         </>
     );
@@ -170,6 +175,7 @@ function App() {
     return (
         <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme, themes: THEMES }}>
             <AuthContext.Provider value={{ user, setUser, loading: authLoading, logout: handleLogout }}>
+                <AccessibilityProvider>
                 <Router>
                     <Routes>
                         {/* Landing pages — allowed even if logged in for testing/showcasing */}
@@ -185,6 +191,7 @@ function App() {
                         } />
                     </Routes>
                 </Router>
+                </AccessibilityProvider>
             </AuthContext.Provider>
         </ThemeContext.Provider>
     );

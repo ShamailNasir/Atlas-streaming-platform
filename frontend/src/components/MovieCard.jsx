@@ -32,7 +32,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
         
         window.addEventListener('libraryUpdated', checkSaved);
         return () => window.removeEventListener('libraryUpdated', checkSaved);
-    }, [movie.id]);
+    }, [movie.id, movie.media_type]);
 
     const toggleWatchlist = (e) => {
         e.preventDefault();
@@ -49,6 +49,15 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
         window.dispatchEvent(new Event('libraryUpdated'));
     };
 
+    const bookmark = (
+        <button type="button" aria-label={'Save ' + movie.title + ' to library'} aria-pressed={saved}
+            title={saved ? 'Remove from library' : 'Save to library'} onClick={toggleWatchlist}
+            className={'atlas-bookmark absolute top-2 left-2 rounded-full p-2 opacity-0 transition-opacity ' +
+                (saved ? 'bg-emerald-700 text-white' : 'bg-black/80 text-white hover:bg-black')}>
+            {saved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+        </button>
+    );
+
     // ── DETAILED VIEW — poster + info strip below ──
     if (viewMode === 'detailed') {
         return (
@@ -56,10 +65,10 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: Math.min(index * 0.025, 0.15), ease: "easeOut" }}
-                className="rounded-xl overflow-hidden hover:-translate-y-1 transition-transform duration-300 shadow-md"
+                className="atlas-card relative rounded-xl overflow-hidden hover:-translate-y-1 transition-transform duration-300 shadow-md"
                 style={{ backgroundColor: 'var(--bg-card)' }}
             >
-                <Link to={`/watch/${movie.id}${typeQuery}`} className="block cursor-pointer relative group h-full">
+                <Link aria-label={movie.title + (year ? ' (' + year + ')' : '')} to={`/watch/${movie.id}${typeQuery}`} className="block cursor-pointer relative group h-full">
                     {/* Poster */}
                     <div className="relative w-full overflow-hidden" style={{ aspectRatio: '2/3' }}>
                         {imageUrl && !imgError ? (
@@ -86,16 +95,6 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                                 {Math.round(movie.match_score * 100)}%
                             </div>
                         )}
-
-                        {/* Hover bookmark */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <button
-                                onClick={toggleWatchlist}
-                                className={`absolute top-2.5 right-2.5 p-1.5 rounded-full backdrop-blur-md transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-black/50 text-white hover:bg-white/20'}`}
-                            >
-                                {saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
-                            </button>
-                        </div>
                     </div>
 
                     {/* Info Strip */}
@@ -113,6 +112,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                         </div>
                     </div>
                 </Link>
+                {bookmark}
             </motion.div>
         );
     }
@@ -124,10 +124,10 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.2, delay: Math.min(index * 0.015, 0.1), ease: "easeOut" }}
-                className="rounded-lg overflow-hidden hover:-translate-y-0.5 transition-transform duration-300"
+                className="atlas-card relative rounded-lg overflow-hidden hover:-translate-y-0.5 transition-transform duration-300"
                 style={{ backgroundColor: 'var(--bg-card)' }}
             >
-                <Link to={`/watch/${movie.id}${typeQuery}`} className="block cursor-pointer relative group h-full">
+                <Link aria-label={movie.title + (year ? ' (' + year + ')' : '')} to={`/watch/${movie.id}${typeQuery}`} className="block cursor-pointer relative group h-full">
                     <div className="relative w-full overflow-hidden" style={{ aspectRatio: '2/3' }}>
                         {imageUrl && !imgError ? (
                             <img
@@ -142,12 +142,6 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                                 <p className="text-gray-500 text-[8px] text-center">{movie.title}</p>
                             </div>
                         )}
-                        {/* Compact hover */}
-                        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-                            <button onClick={toggleWatchlist} className={`p-1.5 rounded-full ${saved ? 'bg-emerald-500 text-white' : 'bg-black/50 text-white'}`}>
-                                {saved ? <BookmarkCheck size={12} /> : <Bookmark size={12} />}
-                            </button>
-                        </div>
                     </div>
                     {/* Mini info */}
                     <div className="px-1.5 py-1">
@@ -158,6 +152,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                         </div>
                     </div>
                 </Link>
+                {bookmark}
             </motion.div>
         );
     }
@@ -168,9 +163,9 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: Math.min(index * 0.03, 0.2), ease: "easeOut" }}
-            className="bg-[var(--bg-card)] rounded-xl overflow-hidden hover:-translate-y-1 transition-transform duration-300 shadow-md"
+            className="atlas-card relative bg-[var(--bg-card)] rounded-xl overflow-hidden hover:-translate-y-1 transition-transform duration-300 shadow-md"
         >
-            <Link to={`/watch/${movie.id}${typeQuery}`} className="block cursor-pointer relative group h-full">
+            <Link aria-label={movie.title + (year ? ' (' + year + ')' : '')} to={`/watch/${movie.id}${typeQuery}`} className="block cursor-pointer relative group h-full">
                 <div className="relative w-full overflow-hidden" style={{ aspectRatio: '2/3' }}>
                     {imageUrl && !imgError ? (
                         <>
@@ -196,13 +191,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                         </div>
                     )}
 
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-4">
-                        <button 
-                            onClick={toggleWatchlist}
-                            className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition-all duration-300 ${saved ? 'bg-emerald-500 text-white' : 'bg-black/50 text-white hover:bg-white/20'}`}
-                        >
-                            {saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
-                        </button>
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300 flex items-end p-4">
                         <div>
                             <p className="text-white text-sm font-bold leading-tight mb-1">{movie.title}</p>
                             {rating && <p className="text-yellow-400 text-[11px] font-semibold">★ {rating}</p>}
@@ -210,6 +199,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
                     </div>
                 </div>
             </Link>
+            {bookmark}
         </motion.div>
     );
 };

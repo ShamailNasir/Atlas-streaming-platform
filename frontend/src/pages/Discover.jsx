@@ -171,20 +171,20 @@ const Discover = () => {
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-h-screen pt-6 pb-20 px-4 md:px-10">
             {/* Header */}
-            <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div className="flex flex-wrap items-center gap-3">
                     <CompassIcon className="w-7 h-7" style={{ color: 'var(--accent-1)' }} />
                     <h1 className="text-3xl font-bold text-white tracking-tight">Discover</h1>
                     <span className="text-xs px-2.5 py-1 rounded-full font-semibold" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--bg-card)' }}>{totalResults.toLocaleString()} titles</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                     <div className="flex items-center gap-2 rounded-xl px-3 py-2 border" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
                         <GridIcon className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
-                        <button onClick={() => changeGrid(-1)} className="w-6 h-6 flex items-center justify-center rounded-md bg-white/5 hover:bg-white/15 text-gray-300 transition-all active:scale-90"><MinusIcon className="w-3 h-3" /></button>
+                        <button aria-label="Fewer columns" onClick={() => changeGrid(-1)} className="w-6 h-6 flex items-center justify-center rounded-md bg-white/5 hover:bg-white/15 text-gray-300 transition-all active:scale-90"><MinusIcon className="w-3 h-3" /></button>
                         <span className="text-[10px] font-bold w-3 text-center" style={{ color: 'var(--text-primary)' }}>{gridCols}</span>
-                        <button onClick={() => changeGrid(1)} className="w-6 h-6 flex items-center justify-center rounded-md bg-white/5 hover:bg-white/15 text-gray-300 transition-all active:scale-90"><PlusIcon className="w-3 h-3" /></button>
+                        <button aria-label="More columns" onClick={() => changeGrid(1)} className="w-6 h-6 flex items-center justify-center rounded-md bg-white/5 hover:bg-white/15 text-gray-300 transition-all active:scale-90"><PlusIcon className="w-3 h-3" /></button>
                     </div>
-                    <button onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition-all" style={{ backgroundColor: showFilters ? 'rgba(255,255,255,0.08)' : 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', color: showFilters ? 'var(--accent-1)' : 'var(--text-secondary)' }}>
+                    <button aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border transition-all" style={{ backgroundColor: showFilters ? 'rgba(255,255,255,0.08)' : 'var(--bg-secondary)', borderColor: 'var(--border-subtle)', color: showFilters ? 'var(--accent-1)' : 'var(--text-secondary)' }}>
                         <FilterIcon className="w-4 h-4" /> Filters
                     </button>
                 </div>
@@ -194,45 +194,45 @@ const Discover = () => {
             <AnimatePresence>
                 {showFilters && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden mb-8">
-                        <div className="rounded-2xl p-5 border space-y-5" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
+                        <div className="rounded-2xl p-2 sm:p-5 border space-y-5" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
                             <div className="flex flex-wrap gap-4">
                                 {/* Media Type */}
                                 <div className="max-w-full">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Type</label>
                                     <div className="flex flex-wrap items-center gap-1 rounded-xl p-1 border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-card)' }}>
-                                        <button onClick={() => selectCategory('movie')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'movie' ? chipActive : { color: 'var(--text-secondary)' }}><FilmIcon className="w-3.5 h-3.5" /> Movies</button>
-                                        <button onClick={() => selectCategory('tv')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'tv' ? chipActive : { color: 'var(--text-secondary)' }}><TvIcon className="w-3.5 h-3.5" /> Series</button>
-                                        <button onClick={() => selectCategory('anime')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'anime' ? { background: 'linear-gradient(135deg, #db2777, #7c3aed)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🎌 Anime</button>
-                                        <button onClick={() => selectCategory('kdrama')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'kdrama' ? { background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇰🇷 K-Drama</button>
-                                        <button onClick={() => selectCategory('donghua')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'donghua' ? { background: 'linear-gradient(135deg, #e11d48, #b45309)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇨🇳 Donghua</button>
+                                        <button aria-pressed={activeTab === 'movie'} onClick={() => selectCategory('movie')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'movie' ? chipActive : { color: 'var(--text-secondary)' }}><FilmIcon className="w-3.5 h-3.5" /> Movies</button>
+                                        <button aria-pressed={activeTab === 'tv'} onClick={() => selectCategory('tv')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'tv' ? chipActive : { color: 'var(--text-secondary)' }}><TvIcon className="w-3.5 h-3.5" /> Series</button>
+                                        <button aria-pressed={activeTab === 'anime'} onClick={() => selectCategory('anime')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'anime' ? { background: 'linear-gradient(135deg, #db2777, #7c3aed)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🎌 Anime</button>
+                                        <button aria-pressed={activeTab === 'kdrama'} onClick={() => selectCategory('kdrama')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'kdrama' ? { background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇰🇷 K-Drama</button>
+                                        <button aria-pressed={activeTab === 'donghua'} onClick={() => selectCategory('donghua')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'donghua' ? { background: 'linear-gradient(135deg, #e11d48, #b45309)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇨🇳 Donghua</button>
                                     </div>
                                 </div>
                                 {/* Sort */}
-                                <div className="flex-1 min-w-[200px]">
+                                <div className="min-w-0 w-full sm:flex-1 sm:min-w-[200px]">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Sort By</label>
-                                    <select value={sortBy} onChange={(e) => handleSortChange(e.target.value)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
+                                    <select aria-label="Sort by" value={sortBy} onChange={(e) => handleSortChange(e.target.value)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
                                         {SORT_OPTIONS.filter(opt => mediaType === 'movie' || opt.value !== 'revenue.desc').map(opt => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
                                     </select>
                                 </div>
                                 {/* Language */}
-                                <div className="min-w-[130px]">
+                                <div className="max-w-full min-w-[130px]">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Language</label>
-                                    <select value={language} onChange={(e) => updateFilter(setLanguage)(e.target.value)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
+                                    <select aria-label="Language" value={language} onChange={(e) => updateFilter(setLanguage)(e.target.value)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
                                         {LANGUAGE_OPTIONS.map(l => (<option key={l.value} value={l.value}>{l.label}</option>))}
                                     </select>
                                 </div>
                                 {/* Year */}
-                                <div className="min-w-[110px]">
+                                <div className="max-w-full min-w-[110px]">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Year</label>
-                                    <select value={selectedYear || ''} onChange={(e) => updateFilter(setSelectedYear)(e.target.value ? parseInt(e.target.value) : null)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
+                                    <select aria-label="Release year" value={selectedYear || ''} onChange={(e) => updateFilter(setSelectedYear)(e.target.value ? parseInt(e.target.value) : null)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
                                         <option value="">All Years</option>
                                         {YEAR_OPTIONS.map(y => (<option key={y} value={y}>{y}</option>))}
                                     </select>
                                 </div>
                                 {/* Min Votes */}
-                                <div className="min-w-[110px]">
+                                <div className="max-w-full min-w-[110px]">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Min Votes</label>
-                                    <select value={voteCountMin} onChange={(e) => updateFilter(setVoteCountMin)(parseInt(e.target.value))} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
+                                    <select aria-label="Minimum votes" value={voteCountMin} onChange={(e) => updateFilter(setVoteCountMin)(parseInt(e.target.value))} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
                                         <option value={0}>Any</option>
                                         {[50, 100, 300, 500, 1000, 5000, 10000].map(v => (<option key={v} value={v}>{v}+</option>))}
                                     </select>
@@ -288,9 +288,9 @@ const Discover = () => {
             {/* Pagination */}
             {totalPages > 1 && !loading && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-center gap-2 mt-12 flex-wrap">
-                    <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="w-9 h-9 flex items-center justify-center rounded-lg border transition-all disabled:opacity-30 hover:bg-white/5 active:scale-90" style={{ borderColor: 'var(--border-subtle)' }}><ChevronLeftIcon className="w-4 h-4 text-white" /></button>
+                    <button aria-label="Previous page" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="w-9 h-9 flex items-center justify-center rounded-lg border transition-all disabled:opacity-30 hover:bg-white/5 active:scale-90" style={{ borderColor: 'var(--border-subtle)' }}><ChevronLeftIcon className="w-4 h-4 text-white" /></button>
                     {getPageNumbers().map((p, i) => p === '...' ? (<span key={`e-${i}`} className="w-9 h-9 flex items-center justify-center text-xs" style={{ color: 'var(--text-secondary)' }}>…</span>) : (<button key={p} onClick={() => setPage(p)} className="w-9 h-9 flex items-center justify-center rounded-lg text-xs font-bold border transition-all active:scale-90" style={page === p ? chipActive : { borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}>{p}</button>))}
-                    <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="w-9 h-9 flex items-center justify-center rounded-lg border transition-all disabled:opacity-30 hover:bg-white/5 active:scale-90" style={{ borderColor: 'var(--border-subtle)' }}><ChevronRightIcon className="w-4 h-4 text-white" /></button>
+                    <button aria-label="Next page" onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages} className="w-9 h-9 flex items-center justify-center rounded-lg border transition-all disabled:opacity-30 hover:bg-white/5 active:scale-90" style={{ borderColor: 'var(--border-subtle)' }}><ChevronRightIcon className="w-4 h-4 text-white" /></button>
                     <span className="ml-4 text-xs" style={{ color: 'var(--text-secondary)' }}>Page {page} of {totalPages.toLocaleString()}</span>
                 </motion.div>
             )}

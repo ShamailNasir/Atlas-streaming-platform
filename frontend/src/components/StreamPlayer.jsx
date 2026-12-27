@@ -103,6 +103,16 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
             element.setAttribute('popover', 'manual');
             element.showPopover();
         }
+        // Keep background links out of the keyboard order while in cinema mode.
+        const background = [];
+        for (let node = element; node?.parentElement && node !== document.body; node = node.parentElement) {
+            for (const sibling of node.parentElement.children) {
+                if (sibling !== node && !sibling.inert && sibling instanceof HTMLElement) {
+                    sibling.inert = true;
+                    background.push(sibling);
+                }
+            }
+        }
         const escape = event => {
             if (event.key === 'Escape' && !document.fullscreenElement) setCinema(false);
         };
@@ -110,7 +120,9 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
         document.addEventListener('keydown', escape);
         cinemaButton.current?.focus({ preventScroll: true });
         return () => {
+            for (const sibling of background) sibling.inert = false;
             element.removeAttribute('popover');
+            cinemaButton.current?.focus({ preventScroll: true });
             document.body.style.overflow = original;
             document.removeEventListener('keydown', escape);
         };
@@ -119,7 +131,7 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
     function choose(source) {
         if (!source) return;
         setSelection(previous => ({ id: source.id, attempt: (previous?.attempt || 0) + 1 }));
-        if (!cinema) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (!cinema) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     }
 
     function next() {

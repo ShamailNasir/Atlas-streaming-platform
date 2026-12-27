@@ -1,3 +1,4 @@
+import AccessibilitySettings from '../components/Accessibility';
 import React, { useState, useEffect, useContext } from 'react';
 import { ThemeContext } from '../App';
 import { motion } from 'framer-motion';
@@ -91,18 +92,20 @@ const Settings = () => {
                     <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>Customize your Atlas experience.</p>
                 </div>
 
+                <AccessibilitySettings />
+
                 {/* ── Theme Picker ── */}
-                <section className="rounded-2xl p-6 border" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
-                    <div className="flex items-center gap-3 mb-6">
+                <section className="rounded-2xl p-3 sm:p-6 border" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex flex-wrap items-center gap-3 mb-6">
                         <svg className="w-5 h-5" style={{ color: 'var(--accent-1)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="13.5" cy="6.5" r="0.5" fill="currentColor"/><circle cx="17.5" cy="10.5" r="0.5" fill="currentColor"/><circle cx="8.5" cy="7.5" r="0.5" fill="currentColor"/><circle cx="6.5" cy="12.5" r="0.5" fill="currentColor"/>
                             <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
                         </svg>
-                        <h2 className="text-lg font-bold text-white uppercase tracking-wider">Theme</h2>
+                        <h2 className="break-words max-w-full text-lg font-bold text-white uppercase tracking-wider">Theme</h2>
                         <span className="text-xs px-2.5 py-0.5 rounded-full" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--bg-card)' }}>{themes.length} themes</span>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-1 min-[470px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                         {themes.map((t, idx) => {
                             const meta = THEME_META[t];
                             if (!meta) return null;
@@ -110,6 +113,7 @@ const Settings = () => {
                             return (
                                 <motion.button
                                     key={t}
+                                    aria-pressed={active}
                                     onClick={() => setTheme(t)}
                                     onMouseEnter={() => setHoverTheme(t)}
                                     onMouseLeave={() => setHoverTheme(null)}
@@ -149,12 +153,12 @@ const Settings = () => {
                 </section>
 
                 {/* ── Algorithm Settings ── */}
-                <section className="rounded-2xl p-6 border" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
-                    <div className="flex items-center gap-3 mb-6">
+                <section className="rounded-2xl p-3 sm:p-6 border" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex flex-wrap items-center gap-3 mb-6">
                         <svg className="w-5 h-5" style={{ color: 'var(--accent-2)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/>
                         </svg>
-                        <h2 className="text-lg font-bold text-white uppercase tracking-wider">Algorithm</h2>
+                        <h2 className="break-words max-w-full text-lg font-bold text-white uppercase tracking-wider">Algorithm</h2>
                     </div>
 
                     <div className="p-4 rounded-xl mb-6 border-l-4" style={{ backgroundColor: 'var(--bg-card)', borderLeftColor: 'var(--accent-1)' }}>
@@ -165,25 +169,25 @@ const Settings = () => {
 
                     {/* Slider */}
                     <div className="mb-8">
-                        <div className="flex justify-between mb-3 font-bold text-sm">
+                        <div className="flex flex-wrap justify-between mb-3 font-bold text-sm">
                             <span className="text-blue-400">Content (Metadata)</span>
                             <span className="text-emerald-400">Collaboration (Users)</span>
                         </div>
                         <input
-                            type="range" min="0" max="1" step="0.1"
+                            type="range" aria-label="Content weight" min="0" max="1" step="0.1"
                             value={alpha}
                             onChange={handleSliderChange}
                             className="w-full h-1.5 rounded-lg appearance-none cursor-pointer"
                             style={{ accentColor: 'var(--accent-1)', backgroundColor: 'var(--bg-card)' }}
                         />
-                        <div className="flex justify-between mt-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                        <div className="flex flex-wrap justify-between mt-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
                             <span>Weight: {alpha}</span>
                             <span>Weight: {beta}</span>
                         </div>
                     </div>
 
                     {/* Viz */}
-                    <div className="grid grid-cols-2 gap-4 mb-8">
+                    <div className="grid grid-cols-1 min-[470px]:grid-cols-2 gap-4 mb-8">
                         <div className="p-4 rounded-xl text-center" style={{ backgroundColor: 'rgba(59,130,246,0.1)' }}>
                             <h4 className="font-bold text-blue-300 text-2xl">{Math.round(alpha * 100)}%</h4>
                             <p className="text-[11px] mt-1" style={{ color: 'var(--text-secondary)' }}>Plot, Genres, Cast</p>
@@ -195,7 +199,7 @@ const Settings = () => {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3">
                         <button
                             onClick={saveSettings}
                             className="flex-1 py-3 rounded-xl font-bold transition-all active:scale-[0.98] flex justify-center items-center gap-2"

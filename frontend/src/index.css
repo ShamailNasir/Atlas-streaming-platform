@@ -436,3 +436,55 @@ html {
 .no-theme-transition * {
   transition-property: none !important;
 }
+/* Keyboard focus stays visible against posters, controls and every theme. */
+:where(a, button, select, input, textarea, summary, video, iframe, [tabindex]):focus-visible {
+  outline: 3px solid #7dd3fc !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #020617 !important;
+}
+.atlas-skip {
+  position: fixed;
+  top: .75rem;
+  left: .75rem;
+  z-index: 1000;
+  transform: translateY(-160%);
+  padding: .75rem 1rem;
+  color: black;
+  background: white;
+  border-radius: .5rem;
+}
+.atlas-skip:focus { transform: none; }
+.atlas-contrast body {
+  --text-secondary: #f1f5f9;
+  --border-subtle: #94a3b8;
+}
+.atlas-contrast :is(.text-gray-400,.text-gray-500,.text-gray-300,.text-white\/50,.text-white\/60,.text-white\/70,.text-white\/75,.text-white\/80) {
+  color: #f1f5f9;
+}
+.atlas-contrast :is(select,input,button.border) { border-color: #a1a1aa; }
+.atlas-contrast * { scrollbar-color: #e2e8f0 #18181b; }
+.atlas-reduce, .atlas-reduce *, .atlas-reduce *::before, .atlas-reduce *::after {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}
+.atlas-reduce main :is(button,a,article,div):hover { translate: none; }
+.atlas-card:focus-within { outline: 3px solid #7dd3fc; outline-offset: -3px; }
+.atlas-card:focus-within .atlas-bookmark,
+.atlas-card:hover .atlas-bookmark { opacity: 1; }
+@media (hover: none) { .atlas-card .atlas-bookmark { opacity: 1; } }
+@media (max-width: 500px) {
+  .atlas-sidebar { width: 58px; }
+  .atlas-sidebar nav { padding-inline: 3px; }
+  #atlas-main { margin-left: 58px; }
+  #atlas-main .grid:has(> .atlas-card) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  #atlas-main :is(button, h1, h2, h3, label) { overflow-wrap: anywhere; }
+  #atlas-main select { min-width: 0; max-width: 100%; }
+}
+@media (max-height: 590px) {
+  .atlas-sidebar { overflow-y: auto; padding-block: .25rem; }
+  .atlas-sidebar nav { gap: .1rem; }
+}

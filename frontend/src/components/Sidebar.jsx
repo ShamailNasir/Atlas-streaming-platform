@@ -52,18 +52,18 @@ const Sidebar = () => {
 
     return (
         <div
-            className="fixed left-0 top-0 h-screen w-20 md:w-[88px] flex flex-col items-center py-6 z-50 border-r"
+            className="atlas-sidebar fixed left-0 top-0 h-screen w-20 md:w-[88px] flex flex-col items-center py-6 z-50 border-r"
             style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}
         >
             {/* Logo */}
-            <Link to="/" className="mb-10 group mt-2">
+            <Link to="/" aria-label="Atlas home" className="mb-10 group mt-2">
                 <div className="w-14 h-14 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                     <LogoA className="w-12 h-12" />
                 </div>
             </Link>
 
             {/* Nav Items */}
-            <nav className="flex flex-col gap-3 flex-1 w-full px-3">
+            <nav aria-label="Main" className="flex flex-col gap-3 flex-1 w-full px-3">
                 <NavItem to="/" icon={HomeIcon} label="Home" active={isActive('/')} />
                 <NavItem to="/search" icon={SearchIcon} label="Search" active={isActive('/search')} />
                 <NavItem to="/discover" icon={DiscoverIcon} label="Discover" active={isActive('/discover')} />
@@ -83,7 +83,7 @@ const Sidebar = () => {
                         title="Logout"
                     >
                         <LogoutIcon className="w-[22px] h-[22px] group-hover:text-red-400 transition-colors duration-300" />
-                        <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 absolute -right-14 bg-black/90 px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none transition-all duration-200 whitespace-nowrap shadow-xl backdrop-blur-md z-50 group-hover:translate-x-0 translate-x-1" style={{ color: 'var(--text-primary)' }}>
+                        <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 absolute -right-14 bg-black/90 px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none transition-all duration-200 whitespace-nowrap shadow-xl backdrop-blur-md z-50 group-hover:translate-x-0 translate-x-1" style={{ color: 'var(--text-primary)' }}>
                             Logout
                         </span>
                     </button>
@@ -91,7 +91,7 @@ const Sidebar = () => {
 
                 {/* User Avatar — clickable → Profile */}
                 {user && (
-                    <Link to="/profile" className="relative group mb-1" title="Profile">
+                    <Link to="/profile" className="relative group mb-1" aria-label="Profile" title="Profile">
                         {user.avatar_url ? (
                             <img
                                 src={user.avatar_url}
@@ -106,7 +106,7 @@ const Sidebar = () => {
                                 {initial}
                             </div>
                         )}
-                        <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 absolute -right-20 top-1/2 -translate-y-1/2 bg-black/90 px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none transition-all duration-200 whitespace-nowrap shadow-xl backdrop-blur-md z-50" style={{ color: 'var(--text-primary)' }}>
+                        <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 absolute -right-20 top-1/2 -translate-y-1/2 bg-black/90 px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none transition-all duration-200 whitespace-nowrap shadow-xl backdrop-blur-md z-50" style={{ color: 'var(--text-primary)' }}>
                             {user.username || user.email}
                         </span>
                     </Link>
@@ -119,6 +119,8 @@ const Sidebar = () => {
 const NavItem = ({ to, icon: Icon, label, active }) => (
     <Link
         to={to}
+        aria-current={active ? 'page' : undefined}
+        aria-label={label}
         className="flex flex-col items-center gap-1 group relative p-3 rounded-xl transition-all duration-300"
         style={active ? {
             backgroundColor: 'rgba(255,255,255,0.08)',
@@ -130,7 +132,7 @@ const NavItem = ({ to, icon: Icon, label, active }) => (
         <Icon className={`w-[22px] h-[22px] transition-colors duration-300 ${active ? '' : 'group-hover:text-white'}`} style={active ? { color: 'var(--accent-1)' } : {}} />
 
         {/* Tooltip */}
-        <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 absolute -right-14 bg-black/90 px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none transition-all duration-200 whitespace-nowrap shadow-xl backdrop-blur-md z-50 group-hover:translate-x-0 translate-x-1" style={{ color: 'var(--text-primary)' }}>
+        <span className="text-[10px] font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 absolute -right-14 bg-black/90 px-3 py-1.5 rounded-lg border border-white/10 pointer-events-none transition-all duration-200 whitespace-nowrap shadow-xl backdrop-blur-md z-50 group-hover:translate-x-0 translate-x-1" style={{ color: 'var(--text-primary)' }}>
             {label}
         </span>
 

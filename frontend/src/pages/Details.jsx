@@ -1,3 +1,4 @@
+import { useAccessibility } from '../components/Accessibility';
 import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -10,7 +11,7 @@ import WatchOptions from '../components/WatchOptions';
 function showPlayer() {
     const player = document.getElementById('watch-options');
     if (!player) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = document.documentElement.classList.contains('atlas-reduce');
     player.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
     player.querySelector('iframe, button:not([disabled])')?.focus({ preventScroll: true });
 }
@@ -21,7 +22,7 @@ const EpisodeCard = ({ ep, isActive, onClick }) => {
         <button
             onClick={onClick}
             aria-pressed={isActive}
-            className={`w-full flex gap-4 p-4 rounded-xl text-left transition-all duration-300 group border
+            className={`w-full flex flex-col sm:flex-row gap-3 p-3 rounded-xl text-left transition-all duration-300 group border
                 ${isActive
                     ? 'backdrop-blur-md'
                     : 'hover:border-white/15 backdrop-blur-sm'
@@ -52,8 +53,8 @@ const EpisodeCard = ({ ep, isActive, onClick }) => {
                 )}
             </div>
             {/* Info */}
-            <div className="flex-1 min-w-0 py-1">
-                <div className="flex items-center gap-2 mb-1">
+            <div className="flex-1 min-w-0 max-w-full py-1">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isActive ? 'var(--accent-1)' : 'var(--text-secondary)' }}>
                         E{ep.episode_number}
                     </span>
@@ -85,7 +86,7 @@ const EpisodeCard = ({ ep, isActive, onClick }) => {
 };
 
 /* ───────────────────── Season / Episode Picker ───────────────────── */
-const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, activeEpisode, onSeasonLoaded }) => {
+const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, activeEpisode, onSeasonLoaded, hideSpoilers }) => {
     const selectedSeason = activeSeason;
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -168,7 +169,7 @@ const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, a
                     {episodes.map(ep => (
                         <EpisodeCard
                             key={ep.episode_number}
-                            ep={ep}
+                            ep={hideSpoilers ? { ...ep, name: 'Episode ' + ep.episode_number, still_path: null, overview: '' } : ep}
                             isActive={activeSeason === selectedSeason && activeEpisode === ep.episode_number}
                             onClick={() => handleEpisodeClick(ep)}
                         />
@@ -186,11 +187,45 @@ const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, a
 };
 
 /* ───────────────────── Details Page ───────────────────── */
+function EpisodeTools({ movie, season, episode, episodes, onSelect }) {
+    const [status, setStatus] = useState('');
+    const index = episodes.findIndex(ep => ep.episode_number === episode);
+    const button = 'min-h-10 rounded-lg border border-white/20 px-3 py-2 hover:bg-white/10 disabled:opacity-40';
+    const url = new URL('/watch/' + movie.id, window.location.origin);
+    url.search = new URLSearchParams({ type: 'tv', season, episode });
+    url.hash = 'watch-options';
+    useEffect(() => { setStatus(''); }, [episode, season]);
+    useEffect(() => {
+        if (status !== 'copied') return;
+        const timer = setTimeout(() => setStatus(''), 2500);
+        return () => clearTimeout(timer);
+    }, [status]);
+    return <>
+        {[-1, 1].map(step => {
+            const target = index < 0 ? null : episodes[index + step];
+            return <button type="button" key={step} disabled={!target} className={button}
+                onClick={() => onSelect(season, target.episode_number, false)}>
+                {step < 0 ? 'Previous episode' : 'Next episode'}
+            </button>;
+        })}
+        <button type="button" className={button} aria-live="polite" onClick={async () => {
+            try { await navigator.clipboard.writeText(url.href); setStatus('copied'); }
+            catch { setStatus('manual'); }
+        }}>{status === 'copied' ? 'Copied' : 'Copy episode link'}</button>
+        <span className="sr-only" role="status">Season {season}, episode {episode}</span>
+        {status === 'manual' && <input aria-label="Episode link" readOnly className="w-full bg-black p-2"
+            value={url.href} onFocus={event => event.target.select()} />}
+    </>;
+}
+
 const Details = () => {
     const { id } = useParams();
     const location = useLocation();
     const queryParams = new URLSearchParams(location.search);
     const mediaTypeParam = queryParams.get('type');
+    const { prefs } = useAccessibility();
+    const [revealed, setRevealed] = useState(false);
+    const hideSpoilers = prefs.spoilers && !revealed;
     const requestedSeason = Number(queryParams.get('season'));
     const requestedEpisode = Number(queryParams.get('episode'));
 
@@ -220,6 +255,7 @@ const Details = () => {
         const controller = new AbortController();
         setLoading(true);
         setMovie(null);
+        setRevealed(false);
         setSeasonData(null);
         setRecommendations([]);
         setActiveSeason(1);
@@ -289,7 +325,7 @@ const Details = () => {
 
     const slide = (offset) => {
         if (rowRef.current) {
-            rowRef.current.scrollBy({ left: offset, behavior: 'smooth' });
+            rowRef.current.scrollBy({ left: offset, behavior: 'auto' });
         }
     };
 
@@ -323,7 +359,7 @@ const Details = () => {
     const runtimeStr = movie.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : '';
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative w-[calc(100vw-5rem)] md:w-[calc(100vw-6rem)] min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative w-full min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
             {/* BACKDROP */}
             <div className="fixed inset-0 z-0">
                 <img src={backdropUrl} alt={movie.title} className="w-full h-full object-cover opacity-60" onError={(e) => { e.target.style.display = 'none'; }} />
@@ -386,14 +422,14 @@ const Details = () => {
                             type="button"
                             onClick={showPlayer}
                             aria-controls="watch-options"
-                            className="h-14 px-8 rounded-full flex items-center gap-3 uppercase tracking-widest text-sm font-bold bg-white text-black transition-colors hover:bg-gray-200 focus-visible:outline-offset-4"
+                            className="min-h-14 px-3 sm:px-8 rounded-full flex items-center gap-3 uppercase tracking-widest text-sm font-bold bg-white text-black transition-colors hover:bg-gray-200 focus-visible:outline-offset-4"
                         >
                             <Play size={18} fill="currentColor" />
                             {isTv ? `Play S${activeSeason} E${activeEpisode}` : 'Play'}
                         </button>
                         <button
                             onClick={toggleLike}
-                            className={`h-14 px-8 rounded-full border flex items-center gap-3 transition-all uppercase tracking-widest text-sm font-bold backdrop-blur-md shadow-lg ${liked
+                            className={`min-h-14 px-3 sm:px-8 rounded-full border flex items-center gap-3 transition-all uppercase tracking-widest text-sm font-bold backdrop-blur-md shadow-lg ${liked
                                 ? 'bg-white text-black border-white shadow-[0_0_20px_rgba(255,255,255,0.4)]'
                                 : 'bg-white/10 text-white border-white/30 hover:bg-white/20 hover:border-white'
                                 }`}
@@ -408,19 +444,27 @@ const Details = () => {
                     </p>
                 </div>
 
+                <div id="watch-options" className="scroll-mt-20">
                 {/* STREAM PLAYER */}
                 {isTv && seasonData?.episodes?.length > 0 && (
                     <div className="mb-4 flex flex-wrap gap-2 items-center text-sm">
                         <label htmlFor="episode-jump" className="text-white/75">Jump to episode</label>
-                        <select id="episode-jump" className="max-w-full rounded-lg border border-white/20 bg-zinc-900 p-2 text-white"
+                        <select id="episode-jump" className="min-w-0 max-w-full rounded-lg border border-white/20 bg-zinc-900 p-2 text-white"
                             value={activeEpisode} onChange={e => handleEpisodeSelect(activeSeason, Number(e.target.value), false)}>
                             {seasonData.episodes.map(ep => <option key={ep.episode_number} value={ep.episode_number}>
-                                {ep.episode_number} · {ep.name}
+                                {hideSpoilers ? 'Episode ' + ep.episode_number : ep.episode_number + ' - ' + ep.name}
                             </option>)}
                         </select>
+                        <EpisodeTools movie={movie} season={activeSeason} episode={activeEpisode}
+                            episodes={seasonData.episodes} onSelect={handleEpisodeSelect} />
+                        {prefs.spoilers && <button type="button" className="px-3 py-2 underline"
+                            onClick={() => setRevealed(value => !value)}>
+                            {revealed ? 'Hide spoilers' : 'Reveal episode details'}
+                        </button>}
                     </div>
                 )}
-                <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} seasonData={seasonData} />
+                <WatchOptions hideSpoilers={hideSpoilers} key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} seasonData={seasonData} />
+                </div>
 
                 {/* SEASON / EPISODE PICKER (TV only) */}
                 {isTv && movie.seasons && movie.seasons.length > 0 && (
@@ -429,6 +473,7 @@ const Details = () => {
                         tmdbId={movie.id}
                         seasons={movie.seasons}
                         onEpisodeSelect={handleEpisodeSelect}
+                        hideSpoilers={hideSpoilers}
                         onSeasonLoaded={setSeasonData}
                         activeSeason={activeSeason}
                         activeEpisode={activeEpisode}
@@ -459,7 +504,7 @@ const Details = () => {
 
                 {/* RECOMMENDATIONS */}
                 <div className="w-full">
-                    <div className="flex items-center gap-4 mb-6 opacity-80">
+                    <div className="flex flex-wrap items-center gap-4 mb-6 opacity-80">
                         <span className="uppercase tracking-[0.15em] text-xs font-bold text-gray-300">Related Content</span>
                         <span className="text-xs text-gray-400 uppercase border border-gray-700 px-3 py-1 rounded bg-black/50 backdrop-blur-sm">
                             {recSource}
@@ -467,10 +512,10 @@ const Details = () => {
                     </div>
 
                     <div className="relative -ml-4">
-                        <button onClick={() => slide(-500)} className="absolute left-0 top-0 bottom-0 z-40 w-12 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-black/80 transition-all rounded-r-xl backdrop-blur-sm border-r border-white/10">
+                        <button aria-label="Previous recommendations" onClick={() => slide(-500)} className="absolute left-0 top-0 bottom-0 z-40 w-12 bg-black/30 flex items-center justify-center opacity-0 focus-visible:opacity-100 group-hover:opacity-100 hover:bg-black/80 transition-all rounded-r-xl backdrop-blur-sm border-r border-white/10">
                             <ChevronLeft className="w-8 h-8 text-white drop-shadow-lg" />
                         </button>
-                        <button onClick={() => slide(500)} className="absolute right-0 top-0 bottom-0 z-40 w-12 bg-black/30 flex items-center justify-center opacity-100 hover:bg-black/80 transition-all rounded-l-xl backdrop-blur-sm border-l border-white/10">
+                        <button aria-label="More recommendations" onClick={() => slide(500)} className="absolute right-0 top-0 bottom-0 z-40 w-12 bg-black/30 flex items-center justify-center opacity-100 hover:bg-black/80 transition-all rounded-l-xl backdrop-blur-sm border-l border-white/10">
                             <ChevronRight className="w-8 h-8 text-white drop-shadow-lg" />
                         </button>
 

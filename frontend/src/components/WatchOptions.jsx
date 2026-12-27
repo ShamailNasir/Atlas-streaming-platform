@@ -35,7 +35,7 @@ function Streams({ movie, season, episode, order, offline }) {
         }} />;
 }
 
-export default function WatchOptions({ movie, season, episode, seasonData }) {
+export default function WatchOptions({ movie, season, episode, seasonData, hideSpoilers }) {
     const [torrents, setTorrents] = useState(false);
     const [offline, setOffline] = useState([]);
     const [order, setOrder] = useState(donghua(movie) ? 'recommended' : 'quality');
@@ -46,8 +46,8 @@ export default function WatchOptions({ movie, season, episode, seasonData }) {
         }).catch(() => {});
         return () => controller.abort();
     }, []);
-    const name = seasonData?.episodes?.find(e => e.episode_number === episode)?.name;
-    return <div id="watch-options" className="scroll-mt-20 mb-10">
+    const name = !hideSpoilers && seasonData?.episodes?.find(e => e.episode_number === episode)?.name;
+    return <div className="mb-10">
         <div className="flex flex-wrap gap-3 items-center mb-4">
             {['Streaming', 'Torrents'].map((label, i) => (
                 <button key={label} type="button" aria-pressed={torrents === Boolean(i)}

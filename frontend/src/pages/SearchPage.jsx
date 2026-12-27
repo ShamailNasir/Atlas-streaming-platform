@@ -63,6 +63,7 @@ const SearchPage = () => {
             exit={{ opacity: 0 }}
             className="min-h-screen pt-24 px-4 md:px-12 pb-12"
         >
+            <h1 className="sr-only">Search Atlas</h1>
             {/* Search Input */}
             <div className="max-w-4xl mx-auto mb-12 relative group">
                 <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none">
@@ -75,7 +76,8 @@ const SearchPage = () => {
                         backgroundColor: 'var(--bg-secondary)',
                         borderColor: 'var(--border-subtle)',
                     }}
-                    placeholder="Search movies, series, anime and K-dramas..."
+                    aria-label="Search movies and series"
+                    placeholder="Search movies and series"
                     aria-label="Search titles"
                     maxLength={150}
                     value={query}

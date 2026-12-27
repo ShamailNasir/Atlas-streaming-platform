@@ -129,7 +129,7 @@ const Library = () => {
         >
             {/* Header + Toolbar */}
             <div className="flex items-center justify-between flex-wrap gap-4 mb-8 border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                     <div className="p-3 rounded-xl" style={{ backgroundColor: 'rgba(139,92,246,0.15)' }}>
                         <HeartIcon className="w-7 h-7 text-purple-400" filled />
                     </div>
@@ -141,7 +141,7 @@ const Library = () => {
 
                 {/* View Style + Grid Size Controls */}
                 {likedMovies.length > 0 && (
-                    <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 border backdrop-blur-xl shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full px-2.5 py-1.5 border backdrop-blur-xl shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)' }}>
                         {/* View Style Buttons */}
                         {VIEW_STYLES.map((vs) => (
                             <button

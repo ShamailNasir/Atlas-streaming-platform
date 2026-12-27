@@ -19,20 +19,20 @@ const HomeSkeleton = () => (
     <div className="min-h-screen animate-pulse">
         <div className="relative w-full h-[85vh] md:h-[80vh] overflow-hidden" style={{ backgroundColor: 'var(--bg-secondary)' }}>
             <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-primary)] via-transparent to-transparent" />
-            <div className="absolute bottom-20 left-8 md:left-16 max-w-2xl px-4 space-y-4">
+            <div className="absolute bottom-20 left-0 right-0 md:left-16 max-w-2xl px-4 space-y-4">
                 <div className="h-4 w-48 rounded-lg" style={{ backgroundColor: 'var(--bg-card)' }} />
                 <div className="h-16 w-96 rounded-xl" style={{ backgroundColor: 'var(--bg-card)' }} />
                 <div className="h-4 w-80 rounded-lg" style={{ backgroundColor: 'var(--bg-card)' }} />
                 <div className="h-12 w-36 rounded-xl mt-6" style={{ backgroundColor: 'var(--bg-card)' }} />
             </div>
         </div>
-        <div className="px-6 md:px-16 -mt-5 relative z-20 mb-10">
+        <div className="px-3 md:px-16 -mt-5 relative z-20 mb-10">
             <div className="flex items-center justify-between">
                 <div className="h-12 w-64 rounded-2xl" style={{ backgroundColor: 'var(--bg-card)' }} />
                 <div className="h-12 w-36 rounded-2xl" style={{ backgroundColor: 'var(--bg-card)' }} />
             </div>
         </div>
-        <div className="px-6 md:px-16 space-y-14">
+        <div className="px-3 md:px-16 space-y-14">
             {[1, 2].map(s => (
                 <div key={s}>
                     <div className="h-6 w-48 rounded-lg mb-6" style={{ backgroundColor: 'var(--bg-card)' }} />
@@ -185,11 +185,11 @@ const Home = () => {
                         {heroImage ? (<img src={heroImage} alt={heroTitle} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />) : (<div className="w-full h-full bg-gradient-to-br from-purple-900/40 to-black" />)}
                         <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-primary)] via-transparent to-transparent" />
                         <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/30 to-transparent" />
-                        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="absolute bottom-20 left-8 md:left-16 max-w-2xl px-4">
+                        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="absolute bottom-20 left-0 right-0 md:left-16 max-w-2xl px-4">
                             <div className="flex items-center gap-2 mb-4 tracking-wider text-xs font-bold uppercase" style={{ color: 'var(--accent-1)' }}>
                                 <FlameIcon className="w-4 h-4" /> {data.source === 'Atlas snapshot' ? 'Atlas picks · Offline catalog' : hero_section.media_type === 'tv' ? 'Trending series' : 'Trending this week'}
                             </div>
-                            <h1 className="text-5xl md:text-7xl font-black text-white mb-4 leading-none tracking-tight">{heroTitle}</h1>
+                            <h1 className="break-words text-3xl md:text-7xl font-black text-white mb-4 leading-none tracking-tight">{heroTitle}</h1>
                             {hero_section.vote_average > 0 && (
                                 <div className="flex items-center gap-2 mb-4">
                                     <StarIcon className="w-4 h-4 text-yellow-400" />
@@ -198,10 +198,10 @@ const Home = () => {
                                 </div>
                             )}
                             <p className="text-gray-300 text-lg md:text-xl mb-8 line-clamp-3 leading-relaxed">{hero_section.overview}</p>
-                            <Link to={`/watch/${hero_section.id}?type=${hero_section.media_type}#watch-options`} className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl transition-all duration-300 active:scale-95">
+                            <Link to={`/watch/${hero_section.id}?type=${hero_section.media_type}#watch-options`} className="group relative inline-flex flex-wrap items-center gap-3 overflow-hidden rounded-xl transition-all duration-300 active:scale-95">
                                 <span className="absolute inset-0 rounded-xl" style={{ background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))' }} />
                                 <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ background: 'linear-gradient(135deg, var(--accent-2), var(--accent-1))' }} />
-                                <span className="relative flex items-center gap-3 px-8 py-3.5 font-semibold" style={{ color: 'var(--accent-fg)' }}>
+                                <span className="relative flex items-center gap-2 px-3 sm:px-8 py-3.5 font-semibold" style={{ color: 'var(--accent-fg)' }}>
                                     <PlayIcon className="w-4 h-4" />
                                     <span>Watch now</span>
                                 </span>
@@ -212,17 +212,17 @@ const Home = () => {
             </AnimatePresence>
 
             {/* TOOLBAR */}
-            <div className="px-6 md:px-16 -mt-5 relative z-20 mb-10">
+            <div className="px-3 md:px-16 -mt-5 relative z-20 mb-10">
                 <div className="flex items-center justify-between flex-wrap gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                         {/* Segmented Toggle — Glass Pill Style */}
                         <div className="relative flex items-center rounded-full p-1 border backdrop-blur-xl shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)' }}>
                             {/* Sliding indicator */}
                             <div className="absolute top-1 bottom-1 rounded-full transition-all duration-300 ease-out" style={{ width: 'calc(50% - 4px)', left: mediaType === 'movie' ? '4px' : 'calc(50%)', background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))', boxShadow: '0 2px 12px var(--glow-color)' }} />
-                            <button onClick={() => setMediaType('movie')} className="relative z-10 flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition-colors duration-200" style={{ color: mediaType === 'movie' ? 'var(--accent-fg)' : 'var(--text-secondary)' }}>
+                            <button aria-pressed={mediaType === 'movie'} onClick={() => setMediaType('movie')} className="relative z-10 flex items-center gap-1 px-2 sm:px-6 py-2.5 rounded-full text-sm font-bold transition-colors duration-200" style={{ color: mediaType === 'movie' ? 'var(--accent-fg)' : 'var(--text-secondary)' }}>
                                 <FilmIcon className="w-4 h-4" /> Movies
                             </button>
-                            <button onClick={() => setMediaType('tv')} className="relative z-10 flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-bold transition-colors duration-200" style={{ color: mediaType === 'tv' ? 'var(--accent-fg)' : 'var(--text-secondary)' }}>
+                            <button aria-pressed={mediaType === 'tv'} onClick={() => setMediaType('tv')} className="relative z-10 flex items-center gap-1 px-2 sm:px-6 py-2.5 rounded-full text-sm font-bold transition-colors duration-200" style={{ color: mediaType === 'tv' ? 'var(--accent-fg)' : 'var(--text-secondary)' }}>
                                 <TvIcon className="w-4 h-4" /> Series
                             </button>
                         </div>
@@ -233,7 +233,7 @@ const Home = () => {
                         </button>
                     </div>
                     {/* View Style + Grid Size Controls */}
-                    <div className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 border backdrop-blur-xl shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)' }}>
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-2xl sm:rounded-full px-2.5 py-1.5 border backdrop-blur-xl shadow-2xl" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)' }}>
                         {/* View Style Buttons */}
                         {VIEW_STYLES.map((vs) => (
                             <button
@@ -241,7 +241,7 @@ const Home = () => {
                                 onClick={() => switchViewMode(vs.id)}
                                 className={`w-8 h-8 flex items-center justify-center rounded-full transition-all duration-200 active:scale-90 ${viewMode === vs.id ? '' : 'hover:bg-white/10'}`}
                                 style={viewMode === vs.id ? { background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))', color: 'var(--accent-fg)' } : { color: 'var(--text-secondary)' }}
-                                title={vs.label}
+                                aria-pressed={viewMode === vs.id} title={vs.label}
                             >
                                 <vs.icon className="w-4 h-4" />
                             </button>
@@ -266,7 +266,7 @@ const Home = () => {
 
             {/* CONTENT */}
             {!switching && (
-                <motion.div key={`content-${mediaType}-${data.hero_section?.id}-${viewMode}-${gridCols}`} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="px-6 md:px-16 relative z-10 space-y-14">
+                <motion.div key={`content-${mediaType}-${data.hero_section?.id}-${viewMode}-${gridCols}`} initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="px-3 md:px-16 relative z-10 space-y-14">
                     {carousels.map((carousel, idx) => (
                         <motion.section 
                             key={`${carousel.title}-${idx}`}
@@ -275,7 +275,7 @@ const Home = () => {
                             viewport={{ once: true, margin: "-100px" }}
                             transition={{ duration: 0.7, ease: "easeOut" }}
                         >
-                            <div className="flex items-center gap-3 mb-6">
+                            <div className="flex flex-wrap items-center gap-3 mb-6">
                                 {sectionIcons[carousel.title] || <FlameIcon className="w-5 h-5 text-gray-400" />}
                                 <h2 className="text-2xl font-bold text-white tracking-tight">{carousel.title}</h2>
                                 <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--bg-card)' }}>{carousel.items?.length || 0}</span>
