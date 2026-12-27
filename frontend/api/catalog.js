@@ -42,10 +42,11 @@ async function live(action, type, q) {
         };
     }
     const data = await tmdb(type + '/' + q.id, {
-        append_to_response: 'credits,recommendations',
+        append_to_response: 'credits,recommendations,external_ids',
     });
     return {
         ...normalize(data, type),
+        imdb_id: data.imdb_id || data.external_ids?.imdb_id || null,
         credits: { cast: data.credits?.cast?.slice(0, 12) || [] },
         recommendations: { results: cards(data.recommendations || { results: [] }, type) },
     };

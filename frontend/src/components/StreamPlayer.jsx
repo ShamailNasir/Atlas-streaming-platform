@@ -4,7 +4,7 @@ import {
     Check, Clapperboard, Loader2, Maximize2, Minimize2, Play, RotateCw,
     ShieldCheck, SkipForward, Square, ThumbsDown, ThumbsUp,
 } from 'lucide-react';
-import { playbackEvent } from '../services/playback';
+import { playbackEvent, nextSource } from '../services/playback';
 
 const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300';
 const action = `${focus} inline-flex min-h-[40px] items-center justify-center gap-2 px-3 rounded-lg text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:pointer-events-none`;
@@ -61,9 +61,11 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
             if (!node.isConnected || !node.offsetWidth || !node.offsetHeight ||
                 style.visibility === 'hidden' || style.opacity === '0') setState('error');
         }, 1000);
-        const timer = window.setTimeout(() => setState('slow'), 10000);
+        // A publisher embed does not emit the VidSrc progress protocol.
+        // Keep controls outside the picture instead of covering working video.
+        const timer = window.setTimeout(() => setState(id === 'publisher' ? 'dismissed' : 'slow'), 10000);
         return () => { window.clearTimeout(timer); window.clearInterval(check); };
-    }, [state]);
+    }, [state, id]);
 
     useEffect(() => {
         const origin = new URL(url).origin;
@@ -97,6 +99,9 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
         {['error', 'slow'].includes(state) && (
             <div className="absolute top-2 inset-x-2 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center rounded-xl bg-black/90 px-3 text-sm">
                 <span role="status">{state === 'error' ? 'Player unavailable.' : 'Blank player?'}</span>
+                {['star', 'milkyway'].includes(id) && <span className="px-2 text-xs text-white/75">
+                    Star and Milky Way use the same player.
+                </span>}
                 {recover}
                 <button type="button" className={action} onClick={() => setState('dismissed')}>Dismiss</button>
             </div>
@@ -124,6 +129,8 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
     const preferred = list.filter(item => item.rating === 'works' ||
         (item.rating !== 'failed' && item.status !== 'failed'));
     const direct = list.find(item => item.id === 'direct');
+    const independent = active && preferred.find(item => item.id !== active.id &&
+        (item.id === 'direct' || new URL(item.url).origin !== new URL(active.url).origin));
     const first = probing ? null : (strict && preferred.includes(direct) ? direct : preferred[0] || list[0]);
     const title = movie.title || movie.name;
     const label = movie.media_type === 'tv' ? `${title} · S${season} E${episode}` : title;
@@ -164,20 +171,15 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
         };
     }, [cinema]);
 
-    function choose(source) {
+    function choose(source, tried = [], alternate = false) {
         if (!source) return;
-        setSelection(previous => ({ id: source.id, attempt: (previous?.attempt || 0) + 1 }));
+        setSelection(previous => ({ id: source.id, alternate, tried: [...tried, source.id], attempt: (previous?.attempt || 0) + 1 }));
         if (!cinema) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     }
 
     function next() {
-        const pos = list.indexOf(active);
-        const remaining = [...list.slice(pos + 1), ...list.slice(0, pos)];
-        // A whole player host may be blocked. Try another host before cycling its mirrors.
-        const otherHost = remaining.find(item => preferred.includes(item) &&
-            (item.id === 'direct' || new URL(item.url).origin !== new URL(active.url).origin));
-        if (otherHost && active.id !== 'direct') return choose(otherHost);
-        choose(remaining.find(item => preferred.includes(item)) || remaining[0]);
+        const result = nextSource(list, active, selection.tried);
+        choose(result.source, result.tried);
     }
 
     function rate(value) {
@@ -218,9 +220,10 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                             {active?.id === 'direct' ? (
                                 <DirectPlayer key={selection.attempt} url={active.url} title={label} onPlayback={onPlayback} />
                             ) : active ? (
-                                <GuardedPlayer key={selection.attempt} strict={strict} cancel={() => setSelection(null)} id={active.id} url={active.url}
+                                <GuardedPlayer key={selection.attempt} strict={strict} cancel={() => setSelection(null)} id={active.id}
+                                    url={selection.alternate && active.alternate ? active.alternate : active.url}
                                     name={active.name} title={label} onPlayback={onPlayback}
-                                    recover={direct ? <button className={action} onClick={() => choose(direct)}>Play Atlas HD</button> :
+                                    recover={independent ? <button className={action} onClick={() => choose(independent)}>Try {independent.name}</button> :
                                         <button className={action} onClick={next}>Try next source</button>} />
                             ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -245,12 +248,20 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                         {active && (
                             <div className="flex flex-wrap items-center gap-1 border-t border-white/10 p-2 sm:px-4">
                                 <span aria-live="polite" className="mr-auto px-2 text-sm font-semibold">{active.name}</span>
+                                {active.alternate && <button type="button" className={action}
+                                    onClick={() => choose(active, selection.tried.slice(0, -1), !selection.alternate)}>
+                                    {selection.alternate ? 'Retry with TMDB' : 'Retry with IMDb'}
+                                </button>}
+                                {active.id === 'publisher' && active.height === 2160 &&
+                                    <span className="px-2 text-xs text-white/80">For 4K, select Settings → Quality → 2160p in the player.</span>}
                                 {direct && active !== direct && <button type="button" className={action} onClick={() => choose(direct)}>Play Atlas HD</button>}
+                                {!direct && independent?.id === 'publisher' &&
+                                    <button type="button" className={action} onClick={() => choose(independent)}>Try {independent.name}</button>}
                                 <button type="button" className={action} disabled={list.length < 2} onClick={next}>
                                     <SkipForward size={15} /> Next source
                                 </button>
                                 <button type="button" className={action} aria-label={`Reload ${active.name}`}
-                                    title="Reload player" onClick={() => choose(active)}><RotateCw size={15} /></button>
+                                    title="Reload player" onClick={() => choose(active, selection.tried.slice(0, -1), selection.alternate)}><RotateCw size={15} /></button>
                                 <button type="button" className={action} aria-label="Stop playback" title="Stop playback"
                                     onClick={() => setSelection(null)}><Square size={14} fill="currentColor" /></button>
                             </div>
