@@ -28,6 +28,28 @@ def byte_range(header, size):
     return start, end
 
 
+class DeliveryBudget:
+    """One shared outgoing video budget per single-process relay."""
+    def __init__(self, rate):
+        self.rate = rate
+        self.next_slot = 0
+        self.lock = asyncio.Lock()
+
+    async def reserve(self, count):
+        async with self.lock:
+            wait = self.next_slot - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            self.next_slot = time.monotonic() + count / self.rate
+
+    async def send(self, response, data):
+        # Queue one small slice at a time so concurrent clients get a turn.
+        for offset in range(0, len(data), 65536):
+            part = data[offset:offset + 65536]
+            await self.reserve(len(part))
+            await response.write(part)
+
+
 class Swarm:
     def __init__(self, digest, folder, *, test_peer=None):
         self.active = 0
@@ -39,7 +61,7 @@ class Swarm:
             "enable_natpmp": False, "max_web_seed_connections": 0, "ssrf_mitigation": True,
             "close_redundant_connections": False, "min_reconnect_time": 5,
             "connections_limit": 40, "max_metadata_size": 2**22,
-            "download_rate_limit": 8 * 1024**2, "upload_rate_limit": 256 * 1024,
+            "download_rate_limit": 8 * 1024**2, "upload_rate_limit": 128 * 1024,
         })
         if not test_peer:
             rules = lt.ip_filter()
@@ -94,6 +116,8 @@ class Swarm:
 def make_app(origin, allowed, *, test_peer=None):
     app = web.Application()
     streams = {}
+    delivery = DeliveryBudget(2_400_000)
+    viewers = set()
 
     def expire(digest):
         swarm, tmp = streams.pop(digest)
@@ -124,14 +148,15 @@ def make_app(origin, allowed, *, test_peer=None):
         index = int(req.match_info["index"])
         if req.headers.get("Origin") != origin or f"{digest}/{index}" not in allowed:
             raise web.HTTPForbidden()
+        if len(viewers) >= 6:
+            raise web.HTTPTooManyRequests(headers={"Retry-After": "10"})
         if digest not in streams:
             if len(streams) >= 3:
                 raise web.HTTPServiceUnavailable()
             tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
             streams[digest] = Swarm(digest, tmp.name, test_peer=test_peer), tmp
         swarm, _ = streams[digest]
-        if swarm.active >= 6:
-            raise web.HTTPTooManyRequests()
+        viewers.add(id(req))
         swarm.active += 1
         try:
             try:
@@ -176,10 +201,11 @@ def make_app(origin, allowed, *, test_peer=None):
                     raise web.HTTPBadGateway()
                 if not res.prepared:
                     await res.prepare(req)
-                await res.write(chunk)
+                await delivery.send(res, chunk)
                 pos += len(chunk)
             return res
         finally:
+            viewers.discard(id(req))
             swarm.active -= 1
             swarm.last = time.monotonic()
 

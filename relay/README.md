@@ -10,3 +10,11 @@ Use a host that allows BitTorrent and permits outgoing TCP and UDP. Run one proc
 4. To roll back, unset the two frontend variables, redeploy and stop the relay.
 
 Keep the container isolated from internal networks and metadata endpoints. There is no published relay address in the repository. The service is disabled when the frontend configuration is absent.
+
+## Single-host deployment
+
+Use compose.yaml on a dedicated host behind HTTPS. ATLAS_CACHE must point to a dedicated, quota-limited directory writable by container UID 65534. The compose file binds the service to loopback port 18080. Do not expose that port publicly. Configure the TLS frontend to forward only /video/ requests, preserve Origin and Range, disable proxy buffering, and rate-limit requests per client. Keep the ingress firewall limited to HTTPS, certificate validation, and restricted management access.
+
+One relay process permits six simultaneous HTTP video requests across three swarms. Each active transfer gets a turn in a shared 2.4 MB/s video budget. Each swarm can upload up to 128 KiB/s to peers. At continuous saturation these two limits amount to about 7.49 TB in 31 days, before protocol overhead and other traffic. They do not enforce a billing cap. Keep the account free-only, monitor provider usage and use a host-wide outbound cap when required. Running more processes multiplies these limits.
+
+Run the tests with python -m unittest from the relay directory after installing the two Python dependencies pinned in Dockerfile.

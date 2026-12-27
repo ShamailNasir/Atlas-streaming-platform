@@ -1,0 +1,21 @@
+services:
+  relay:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:18080:8080"
+    environment:
+      ATLAS_ORIGIN: ${ATLAS_ORIGIN:?Set the HTTPS site origin}
+      ATLAS_FILES: ${ATLAS_FILES:?Set approved torrent and file pairs}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      - ${ATLAS_CACHE:?Use a dedicated quota-limited directory}:/tmp
+    pids_limit: 128
+    mem_limit: 768m
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "2"
