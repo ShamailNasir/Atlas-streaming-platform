@@ -1,3 +1,4 @@
+import { browserSeeds } from '../services/browserSeeds';
 import TorrentPlayer from './TorrentPlayer';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Loader2, Magnet, RotateCw, Users } from 'lucide-react';
@@ -90,6 +91,27 @@ function Filter({ label, value, onChange, children }) {
 
 function Results({ items }) {
     const [current, setCurrent] = useState(null);
+    const [counts, setCounts] = useState({});
+    const [checking, setChecking] = useState(false);
+    const [summary, setSummary] = useState('');
+    const check = React.useRef(null);
+    useEffect(() => () => check.current?.abort(), [items]);
+    async function inspect() {
+        check.current?.abort();
+        const controller = new AbortController();
+        check.current = controller;
+        setChecking(true);
+        setSummary('');
+        const batch = visible.slice(0, 50);
+        const result = await browserSeeds(batch, controller.signal);
+        if (controller.signal.aborted) return;
+        setChecking(false);
+        setCounts(result);
+        const found = batch.filter(item => result[item.hash] > 0);
+        setSummary(found.length ? found.length + ' releases with reported browser seeds listed first. Connectivity can vary.' :
+            Object.keys(result).length ? 'No browser seeds reported for these results. Try again later.' :
+                'No tracker response. Browser availability is unknown.');
+    }
     const [filters, setFilters] = useState(initialFilters);
     const [limit, setLimit] = useState(25);
     const [sort, setSort] = useState('hd');
@@ -108,6 +130,8 @@ function Results({ items }) {
     const tier = item => (item.seeds > 0 ? 4 : 0) + (item.resolution >= 1080 ? 2 : 0) +
         (item.fileIdx !== null || item.movie ? 1 : 0);
     visible.sort((a, b) => {
+        const browserOrder = Number(counts[b.hash] > 0) - Number(counts[a.hash] > 0);
+        if (browserOrder) return browserOrder;
         if (sort === 'hd' && tier(a) !== tier(b)) return tier(b) - tier(a);
         const seedOrder = (b.seeds ?? -1) - (a.seeds ?? -1);
         const qualityOrder = b.resolution - a.resolution;
@@ -119,6 +143,12 @@ function Results({ items }) {
     });
 
     return <>
+        <div className="mb-4 flex flex-wrap items-center gap-3 text-xs text-white/75">
+            <button className={secondary} type="button" disabled={checking || !visible.length} onClick={inspect}>
+                {checking ? 'Checking trackers…' : 'Check browser seeds'}
+            </button>
+            <span role="status">{summary || 'Checks up to 50 release IDs with public trackers without joining the torrents.'}</span>
+        </div>
         {current && <TorrentPlayer key={current.hash} item={current} close={() => setCurrent(null)} />}
         <div className="mb-3 flex flex-wrap gap-2">
             {['1080p', '4K'].map(q => <button key={q} type="button" className={secondary + ' aria-pressed:bg-sky-800'}
@@ -168,8 +198,11 @@ function Results({ items }) {
                         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                             <span className="rounded-md bg-sky-400/10 px-2 py-1 font-semibold text-sky-200">{item.quality}</span>
                             <span className={'inline-flex items-center gap-1 ' + (item.seeds > 0 ? 'text-emerald-300' : 'text-white/65')}>
-                                <Users size={14} /> {item.seeds === null ? 'Seeders unknown' : item.seeds + ' seeders'}
+                                <Users size={14} /> {item.seeds === null ? 'Seeders unknown' : item.seeds + ' total seeders'}
                             </span>
+                            {counts[item.hash] !== undefined && <span className={counts[item.hash] ? 'text-sky-300' : 'text-white/60'}>
+                                {counts[item.hash]} browser {counts[item.hash] === 1 ? 'seed' : 'seeds'} reported
+                            </span>}
                             <span>{formatSize(item.size)}</span>
                         </div>
                         <h3 className="break-words text-sm font-semibold" dir="auto">{item.title}</h3>
@@ -245,7 +278,7 @@ function Catalog({ query, label }) {
                 ))}
             </div>
             {data.items.length ? <>
-                <p className="mb-4 text-xs text-white/70">Choose Stream to play here or open a magnet in your torrent client. For multi-file releases, select the listed episode before downloading. Seed counts and quality are reported by the source and can change.</p>
+                <p className="mb-4 text-xs text-white/70">In-browser streaming uses WebRTC. A release can have many total seeders and no browser peers. Check browser seeds first, then choose Stream.</p>
                 <Results items={data.items} />
             </> : (
                 <p role="status" className="py-10 text-center text-sm text-white/75">

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { desktopUrl, selectFile } from '../src/services/swarm.js';
+import { selectFile } from '../src/services/swarm.js';
 import { episodes, embeds } from '../api/donghua.js';
 import { rankedSources } from '../src/services/playback.js';
 
@@ -23,13 +23,7 @@ test('only English hardsub embeds with allowed hosts and paths are accepted', ()
     assert.equal(rankedSources(movie,1,172,{},[],'recommended',data)[0].id,'sub-MEGA');
 });
 
-test('torrent playback uses exact files and a fixed loopback service', () => {
-    const hash = 'a'.repeat(40);
-    assert.equal(desktopUrl({hash,fileIdx:0}),'http://127.0.0.1:11470/' + hash + '/0');
-    assert.equal(desktopUrl({hash,fileIdx:-1}),null);
-    assert.equal(desktopUrl({hash,fileIdx:null}),null);
-    assert.equal(desktopUrl({hash,fileIdx:null,movie:true}),'http://127.0.0.1:11470/' + hash + '/-1');
-    assert.equal(desktopUrl({hash:'../',fileIdx:0}),null);
+test('torrent playback selects exact files', () => {
     const files = [{name:'1.webm'},{name:'2.mp4'},{name:'program.exe'}];
     assert.equal(selectFile(files,{fileIdx:1}),files[1]);
     assert.equal(selectFile(files,{filename:'2.mp4'}),files[1]);

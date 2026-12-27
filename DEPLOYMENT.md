@@ -38,8 +38,8 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
 - Torrent playback starts only after a mode is chosen. WebTorrent uses the
   same-origin /atlas-swarm.js worker for video byte ranges and WebRTC peers.
   Keep this file accessible as JavaScript and do not cache media responses.
-  The optional Stremio Service route targets 127.0.0.1 port 11470 on the
-  viewer's device. Atlas does not host a public torrent proxy.
+  Browser seed checks query WebSocket trackers. Standard TCP and UDP peers
+  cannot connect to the browser directly. No local service is contacted.
 - Run `node --test tests/*.test.js` in frontend with TMDB_API_KEY set to include
   the live integration test. Vite development reads it from backend/.env.
 
@@ -61,8 +61,8 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
 - Torrent playback starts only after a mode is chosen. WebTorrent uses the
   same-origin /atlas-swarm.js worker for video byte ranges and WebRTC peers.
   Keep this file accessible as JavaScript and do not cache media responses.
-  The optional Stremio Service route targets 127.0.0.1 port 11470 on the
-  viewer's device. Atlas does not host a public torrent proxy.
+  Browser seed checks query WebSocket trackers. Standard TCP and UDP peers
+  cannot connect to the browser directly. No local service is contacted.
 - Run `node --test tests/auth.test.js` and `npm run build` from frontend.
   Check `GET /api/auth/health` after deployment. A 503 means check the project
   status, pooler, schema permissions and server secrets. Resume a paused

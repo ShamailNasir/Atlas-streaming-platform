@@ -1,10 +1,3 @@
-export function desktopUrl({ hash, fileIdx, movie }) {
-    // Stremio uses -1 to choose the main file. Never guess for TV packs.
-    if (movie && fileIdx == null && /^[a-f0-9]{40}$/.test(hash)) return 'http://127.0.0.1:11470/' + hash + '/-1';
-    if (!/^[a-f0-9]{40}$/.test(hash) || !Number.isInteger(fileIdx) || fileIdx < 0 || fileIdx > 65535) return null;
-    return 'http://127.0.0.1:11470/' + hash + '/' + fileIdx;
-}
-
 export function selectFile(files, item) {
     const media = files.filter(file => /\.(mp4|m4v|webm|mkv|mov)$/i.test(file.name));
     if (item.filename) {
@@ -18,7 +11,7 @@ export function selectFile(files, item) {
 
 export async function browserClient() {
     if (!navigator.serviceWorker || !window.RTCPeerConnection || !navigator.storage?.getDirectory) {
-        throw new Error('Use a browser with WebRTC and temporary file storage, or choose Stremio Service.');
+        throw new Error('Use a browser with WebRTC and temporary file storage.');
     }
     const [module] = await Promise.all([
         import('webtorrent/dist/webtorrent.min.js'),
