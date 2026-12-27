@@ -5,192 +5,8 @@ import api, { endpoints } from '../services/api';
 import MovieCard from '../components/MovieCard';
 import { ArrowLeft, Plus, Check, ChevronLeft, ChevronRight, Play, Lightbulb, Tv, Film, Calendar, Clock, Star } from 'lucide-react';
 
-/* ───────────────────── Stream Player (Enhanced) ───────────────────── */
-const StreamPlayer = ({ imdbId, tmdbId, mediaType, season, episode, isAnime, isKdrama }) => {
-    const streamType = isAnime ? 'anime' : isKdrama ? 'kdrama' : 'general';
-    
-    const [server, setServer] = useState(() => localStorage.getItem(`atlas_preferred_server_${streamType}`) || 'vidlink');
-    const [loading, setLoading] = useState(true);
-    const [lightsOff, setLightsOff] = useState(() => localStorage.getItem('atlas_lights_off') === 'true');
-    const [audioMode, setAudioMode] = useState(() => localStorage.getItem(`atlas_audio_mode_${streamType}`) || 'sub');
-    const [serverTab, setServerTab] = useState('all');
-    const [torrents, setTorrents] = useState([]);
-    const [torrentsLoading, setTorrentsLoading] = useState(false);
+import WatchOptions from '../components/WatchOptions';
 
-    // Persist preferences to localStorage per stream type
-    const updateServer = (s) => { setServer(s); localStorage.setItem(`atlas_preferred_server_${streamType}`, s); setLoading(true); };
-    const updateAudioMode = (m) => { setAudioMode(m); localStorage.setItem(`atlas_audio_mode_${streamType}`, m); };
-    const toggleLights = () => { setLightsOff(prev => { const next = !prev; localStorage.setItem('atlas_lights_off', next); return next; }); };
-
-    const isTv = mediaType === 'tv';
-    const s = season || 1;
-    const e = episode || 1;
-
-    // Fetch torrents when tab selected
-    useEffect(() => {
-        if (serverTab === 'torrent' && imdbId) {
-            setTorrentsLoading(true);
-            const url = isTv
-                ? endpoints.torrentStreamsTv(imdbId, s, e)
-                : endpoints.torrentStreams(imdbId);
-            api.get(url).then(res => {
-                setTorrents(res.data.streams || []);
-            }).catch(() => setTorrents([])).finally(() => setTorrentsLoading(false));
-        }
-    }, [serverTab, imdbId, isTv, s, e]);
-
-    if (!imdbId && !tmdbId) return null;
-    const generalServers = isTv ? [
-        { id: 'vidlink', name: 'VidLink HD', cat: 'general', url: `https://vidlink.pro/tv/${tmdbId}/${s}/${e}?primaryColor=8b5cf6&secondaryColor=0f0f0f&autoplay=true&title=false` },
-        { id: 'vidsrc', name: 'VidSrc', cat: 'general', url: `https://vidsrc.vip/embed/tv/${tmdbId}/${s}/${e}` },
-        { id: 'embedsu', name: 'Embedsu', cat: 'general', url: `https://embed.su/embed/tv/${tmdbId}/${s}/${e}` },
-        { id: 'autoembed', name: 'AutoEmbed', cat: 'general', url: `https://autoembed.co/tv/tmdb/${tmdbId}?s=${s}&e=${e}` },
-        { id: 'multiembed', name: 'MultiEmbed', cat: 'general', url: `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1&s=${s}&e=${e}` },
-        { id: 'smashystream', name: 'SmashyStream', cat: 'general', url: `https://player.smashy.stream/tv/${tmdbId}?s=${s}&e=${e}` },
-        { id: '2embed', name: '2Embed', cat: 'general', url: `https://www.2embed.cc/embedtv/${tmdbId}&s=${s}&e=${e}` },
-        { id: 'moviesapi', name: 'MoviesAPI', cat: 'general', url: `https://moviesapi.club/tv/${tmdbId}-${s}-${e}` },
-        { id: 'nontongo', name: 'NontonGo', cat: 'asian', url: `https://www.nontongo.win/embed/tv/${tmdbId}/${s}/${e}` },
-    ] : [
-        { id: 'vidlink', name: 'VidLink HD', cat: 'general', url: `https://vidlink.pro/movie/${tmdbId}?primaryColor=8b5cf6&secondaryColor=0f0f0f&autoplay=true&title=false` },
-        { id: 'vidsrc', name: 'VidSrc', cat: 'general', url: `https://vidsrc.vip/embed/movie/${tmdbId}` },
-        { id: 'embedsu', name: 'Embedsu', cat: 'general', url: `https://embed.su/embed/movie/${tmdbId}` },
-        { id: 'autoembed', name: 'AutoEmbed', cat: 'general', url: `https://autoembed.co/movie/tmdb/${tmdbId}` },
-        { id: 'multiembed', name: 'MultiEmbed', cat: 'general', url: `https://multiembed.mov/?video_id=${tmdbId}&tmdb=1` },
-        { id: 'smashystream', name: 'SmashyStream', cat: 'general', url: `https://player.smashy.stream/movie/${tmdbId}` },
-        { id: '2embed', name: '2Embed', cat: 'general', url: `https://www.2embed.cc/embed/${tmdbId}` },
-        { id: 'moviesapi', name: 'MoviesAPI', cat: 'general', url: `https://moviesapi.club/movie/${tmdbId}` },
-        { id: 'nontongo', name: 'NontonGo', cat: 'asian', url: `https://www.nontongo.win/embed/movie/${tmdbId}` },
-    ];
-
-    // Anime servers with sub/dub support
-    const animeServers = isTv ? [
-        { id: '2anime-sub', name: '2Anime (Sub)', cat: 'anime', url: `https://2anime.xyz/embed/${tmdbId}-sub/${s}/${e}` },
-        { id: '2anime-dub', name: '2Anime (Dub)', cat: 'anime', url: `https://2anime.xyz/embed/${tmdbId}-dub/${s}/${e}` },
-    ] : [];
-
-    const allServers = [...generalServers, ...animeServers];
-    const filteredServers = serverTab === 'anime' ? allServers.filter(sv => sv.cat === 'anime' || sv.cat === 'asian')
-        : serverTab === 'all' ? allServers.filter(sv => sv.cat !== 'anime' || isAnime)
-        : allServers;
-    
-    // Fallback if saved server is invalid for current media
-    const activeServer = allServers.some(sv => sv.id === server) ? server : allServers[0]?.id;
-    const activeUrl = allServers.find(sv => sv.id === activeServer)?.url;
-
-    const tabStyle = (active) => ({
-        backgroundColor: active ? 'rgba(255,255,255,0.1)' : 'transparent',
-        color: active ? 'var(--accent-1)' : 'var(--text-secondary)',
-        borderColor: active ? 'var(--accent-1)' : 'transparent'
-    });
-
-    return (
-        <>
-            <div className={`fixed inset-0 bg-black transition-all duration-1000 z-40 ${lightsOff ? 'opacity-95 pointer-events-auto' : 'opacity-0 pointer-events-none'}`} onClick={() => setLightsOff(false)} />
-            <div className={`mb-20 w-full max-w-6xl mx-auto transition-all duration-500 ${lightsOff ? 'relative z-50 scale-105' : 'relative z-0'}`}>
-                <div className="flex flex-col items-center gap-4 mb-6">
-                    <div className="flex items-center gap-6">
-                        <h3 className="uppercase tracking-widest text-sm font-bold flex items-center gap-2" style={{ color: 'var(--text-primary)', opacity: 0.8 }}>
-                            <Play className="w-4 h-4 fill-current" style={{ color: 'var(--accent-1)' }} />
-                            {isTv ? `S${s} · E${e}` : 'Now Streaming'}
-                            {isAnime && <span className="text-pink-400 ml-2">🎌 Anime</span>}
-                            {isKdrama && <span className="text-blue-400 ml-2">🇰🇷 K-Drama</span>}
-                        </h3>
-                        <button onClick={toggleLights} className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-colors ${lightsOff ? 'text-yellow-400' : 'hover:text-white'}`} style={!lightsOff ? { color: 'var(--text-secondary)' } : {}}>
-                            <Lightbulb className={`w-4 h-4 ${lightsOff ? 'fill-current' : ''}`} />
-                            {lightsOff ? 'Lights On' : 'Lights Off'}
-                        </button>
-                    </div>
-
-                    {/* Sub/Dub Toggle for Anime */}
-                    {isAnime && isTv && (
-                        <div className="flex items-center gap-1 rounded-full p-1 border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-card)' }}>
-                            {['sub', 'dub'].map(mode => (
-                                <button key={mode} onClick={() => { updateAudioMode(mode); updateServer(mode === 'sub' ? '2anime-sub' : '2anime-dub'); }}
-                                    className="px-5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all"
-                                    style={audioMode === mode ? { background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))', color: '#fff' } : { color: 'var(--text-secondary)' }}>
-                                    {mode === 'sub' ? '🇯🇵 Sub' : '🇬🇧 Dub'}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Server Category Tabs */}
-                    <div className="flex gap-1 rounded-xl p-1 border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-secondary)' }}>
-                        {['all', ...(isAnime ? ['anime'] : []), 'torrent'].map(tab => (
-                            <button key={tab} onClick={() => setServerTab(tab)}
-                                className="px-4 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all border-b-2"
-                                style={tabStyle(serverTab === tab)}>
-                                {tab === 'all' ? '📺 Servers' : tab === 'anime' ? '🎌 Anime' : '🧲 Torrents'}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Server Buttons */}
-                    {serverTab !== 'torrent' && (
-                        <div className="flex flex-wrap justify-center gap-2">
-                            {filteredServers.map(sv => (
-                                <button key={sv.id} onClick={() => updateServer(sv.id)}
-                                    className="flex items-center gap-1.5 px-4 py-2 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all duration-300 transform hover:scale-105 border"
-                                    style={activeServer === sv.id ? {
-                                        background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))',
-                                        color: '#fff',
-                                        borderColor: 'transparent',
-                                        boxShadow: `0 0 15px var(--glow-color)`
-                                    } : {
-                                        backgroundColor: 'color-mix(in srgb, var(--bg-card) 90%, transparent)',
-                                        color: 'var(--text-secondary)',
-                                        borderColor: 'var(--border-subtle)'
-                                    }}>
-                                    <Play className="w-3 h-3" style={{ fill: activeServer === sv.id ? '#fff' : 'currentColor' }} />
-                                    {sv.name}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                </div>
-
-                {/* Video Player or Torrent List */}
-                {serverTab === 'torrent' ? (
-                    <div className="rounded-xl border p-6 max-h-[500px] overflow-y-auto" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
-                        <h4 className="text-white font-bold uppercase tracking-wider text-sm mb-4 flex items-center gap-2">🧲 Torrent Streams {torrents.length > 0 && <span className="text-xs px-2 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-card)', color: 'var(--text-secondary)' }}>{torrents.length}</span>}</h4>
-                        {torrentsLoading ? (
-                            <div className="flex items-center justify-center py-12"><div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: 'var(--accent-1)', borderTopColor: 'transparent' }} /></div>
-                        ) : torrents.length > 0 ? (
-                            <div className="space-y-2">
-                                {torrents.map((t, i) => (
-                                    <a key={i} href={t.magnet || t.url || '#'} target="_blank" rel="noopener noreferrer"
-                                        className="flex items-center justify-between p-3 rounded-lg border transition-all hover:bg-white/5 group" style={{ borderColor: 'var(--border-subtle)' }}>
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-white font-medium truncate">{t.title}</p>
-                                            <div className="flex items-center gap-3 mt-1">
-                                                {t.quality && t.quality !== 'Unknown' && <span className="text-[10px] font-bold px-2 py-0.5 rounded" style={{ backgroundColor: t.quality.includes('2160') || t.quality.includes('4K') ? 'rgba(168,85,247,0.3)' : t.quality.includes('1080') ? 'rgba(34,197,94,0.3)' : 'rgba(234,179,8,0.3)', color: t.quality.includes('2160') || t.quality.includes('4K') ? '#c084fc' : t.quality.includes('1080') ? '#4ade80' : '#facc15' }}>{t.quality}</span>}
-                                                {t.size && <span className="text-[10px]" style={{ color: 'var(--text-secondary)' }}>💾 {t.size}</span>}
-                                                {t.seeds > 0 && <span className="text-[10px] text-green-400">👤 {t.seeds}</span>}
-                                            </div>
-                                        </div>
-                                        <span className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all group-hover:scale-105" style={{ background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))', color: '#fff' }}>🧲 Open</span>
-                                    </a>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-center py-8" style={{ color: 'var(--text-secondary)' }}>No torrent streams found. Try a different title.</p>
-                        )}
-                    </div>
-                ) : (
-                    <>
-                        <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden border shadow-2xl shadow-black/50" style={{ borderColor: 'var(--border-subtle)' }}>
-                            {loading && (<div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 z-0"><div className="w-12 h-12 border-4 border-green-500/30 border-t-green-500 rounded-full animate-spin mb-4" /><p className="text-gray-500 text-xs uppercase tracking-widest animate-pulse">Connecting to Server...</p></div>)}
-                            <iframe key={`${server}-${s}-${e}`} src={activeUrl} title="Player" className="w-full h-full relative z-10" frameBorder="0" allowFullScreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" onLoad={() => setLoading(false)} />
-                        </div>
-                        <p className={`text-xs text-gray-600 mt-4 text-center transition-opacity ${lightsOff ? 'opacity-0' : 'opacity-100'}`}>* If the player fails, try switching servers. Use an AdBlocker for best experience.</p>
-                    </>
-                )}
-            </div>
-        </>
-    );
-};
-
-/* ───────────────────── Episode Card ───────────────────── */
 const EpisodeCard = ({ ep, isActive, onClick }) => {
     const still = ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : null;
     return (
@@ -385,59 +201,28 @@ const Details = () => {
     };
 
     useEffect(() => {
-        const fetchDetails = async () => {
-            setLoading(true);
-            setActiveSeason(1);
-            setActiveEpisode(1);
-            try {
-                const detailsRes = await api.get(endpoints.details(id, mediaTypeParam));
-                const detailsData = detailsRes.data;
-                setMovie(detailsData);
-
-                if (detailsData.hybrid_available) {
-                    try {
-                        const { alpha, beta } = getWeights();
-                        const requestBody = {
-                            title: detailsData.title,
-                            tmdb_id: detailsData.id,
-                            limit: 20,
-                            alpha,
-                            beta,
-                            movie_details: {
-                                title: detailsData.title,
-                                overview: detailsData.overview,
-                                genres: detailsData.genres,
-                                release_date: detailsData.release_date,
-                                cast: detailsData.credits?.cast?.slice(0, 5).map(c => c.name).join(' '),
-                                keywords: detailsData.keywords ? detailsData.keywords.results?.map(k => k.name).join(' ') : '',
-                                original_language: detailsData.original_language
-                            }
-                        };
-                        const recRes = await api.post(endpoints.hybridRecommendation, requestBody);
-                        setRecommendations(recRes.data.results);
-                        setRecSource(`Hybrid (α=${alpha}, β=${beta})`);
-                    } catch (recErr) {
-                        setRecommendations(detailsData.recommendations?.results || []);
-                        setRecSource('TMDB (Hybrid Error)');
-                    }
-                } else {
-                    setRecommendations(detailsData.recommendations?.results || []);
-                    setRecSource('TMDB (Standard)');
-                }
-            } catch (err) {
-                console.error("Failed to load details", err);
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchDetails();
+        const controller = new AbortController();
+        setLoading(true);
+        setMovie(null);
+        setRecommendations([]);
+        setActiveSeason(1);
+        setActiveEpisode(1);
+        api.get(endpoints.details(id, mediaTypeParam, getWeights()), { signal: controller.signal })
+            .then(({ data }) => {
+                setMovie(data);
+                setRecommendations(data.recommendations?.results || []);
+                setRecSource(data.ranked ? 'Atlas recommendations' : data.source);
+            })
+            .catch(() => {})
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
     }, [id, mediaTypeParam]);
 
     useEffect(() => {
         const checkLiked = () => {
             const likedMovies = JSON.parse(localStorage.getItem('nova_liked_movies') || '[]');
             if (movie) {
-                setLiked(likedMovies.some(m => m.id === movie.id));
+                setLiked(likedMovies.some(m => m.id === movie.id && (m.media_type || 'movie') === (movie.media_type || 'movie')));
             }
         };
         checkLiked();
@@ -449,10 +234,11 @@ const Details = () => {
         const likedMovies = JSON.parse(localStorage.getItem('nova_liked_movies') || '[]');
         let newLikes;
         if (liked) {
-            newLikes = likedMovies.filter(m => m.id !== movie.id);
+            newLikes = likedMovies.filter(m => m.id !== movie.id || (m.media_type || 'movie') !== (movie.media_type || 'movie'));
         } else {
             newLikes = [...likedMovies, {
                 id: movie.id,
+                media_type: movie.media_type,
                 title: movie.title,
                 poster_path: movie.poster_path,
                 poster_url: movie.poster_url,
@@ -475,7 +261,7 @@ const Details = () => {
         setActiveSeason(season);
         setActiveEpisode(episode);
         // Scroll to player
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.getElementById('watch-options')?.scrollIntoView({ behavior: 'smooth' });
     };
 
     if (loading) return (
@@ -487,7 +273,10 @@ const Details = () => {
         </div>
     );
 
-    if (!movie) return <div className="h-screen bg-black text-white font-sans flex items-center justify-center">Movie not found</div>;
+    if (!movie) return <div className="h-screen flex flex-col gap-4 items-center justify-center">
+        <p>Title information is unavailable.</p>
+        <Link to="/search" className="underline">Search for another title</Link>
+    </div>;
 
     const isTv = movie.media_type === 'tv';
     const genreIds = movie.genres?.map(g => g.id) || [];
@@ -597,20 +386,12 @@ const Details = () => {
                 )}
 
                 {/* STREAM PLAYER */}
-                <StreamPlayer
-                    imdbId={movie.imdb_id || movie.external_ids?.imdb_id}
-                    tmdbId={movie.id}
-                    mediaType={movie.media_type || 'movie'}
-                    season={activeSeason}
-                    episode={activeEpisode}
-                    isAnime={isAnime}
-                    isKdrama={isKdrama}
-                    poster={movie.backdrop_path ? `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}` : null}
-                />
+                <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} />
 
                 {/* SEASON / EPISODE PICKER (TV only) */}
                 {isTv && movie.seasons && movie.seasons.length > 0 && (
                     <SeasonEpisodePicker
+                        key={movie.id}
                         tmdbId={movie.id}
                         seasons={movie.seasons}
                         onEpisodeSelect={handleEpisodeSelect}

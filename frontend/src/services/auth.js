@@ -135,8 +135,9 @@ const authService = {
             
             // Merge: server wins for existing, keep local additions
             const merged = new Map();
-            serverLibrary.forEach(m => merged.set(m.id, m));
-            localLibrary.forEach(m => { if (!merged.has(m.id)) merged.set(m.id, m); });
+            const identity = m => (m.media_type || 'movie') + ':' + m.id;
+            serverLibrary.forEach(m => merged.set(identity(m), m));
+            localLibrary.forEach(m => { if (!merged.has(identity(m))) merged.set(identity(m), m); });
             const finalLibrary = Array.from(merged.values());
             
             // Save locally and sync to server

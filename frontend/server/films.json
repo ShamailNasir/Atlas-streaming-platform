@@ -1,0 +1,128 @@
+[
+  {
+    "id": 10378,
+    "title": "Big Buck Bunny",
+    "poster_path": "/i9jJzvoXET4D9pOkoEwncSdNNER.jpg",
+    "backdrop_path": "/xtdybjRRZ15mCrPOvEld305myys.jpg",
+    "release_date": "2008-04-10",
+    "vote_average": 6.463,
+    "overview": "Follow a day of the life of Big Buck Bunny when he meets three bullying rodents: Frank, Rinky, and Gamera. The rodents amuse themselves by harassing helpless creatures by throwing fruits, nuts and rocks at them. After the deaths of two of Bunny's favorite butterflies, and an offensive attack on Bunny himself, Bunny sets aside his gentle nature and orchestrates a complex plan for revenge.",
+    "runtime": 8,
+    "genres": [
+      {
+        "id": 16,
+        "name": "Animation"
+      },
+      {
+        "id": 35,
+        "name": "Comedy"
+      },
+      {
+        "id": 10751,
+        "name": "Family"
+      }
+    ],
+    "media_type": "movie",
+    "fullFilm": "aqz-KE-bpKQ"
+  },
+  {
+    "id": 45745,
+    "title": "Sintel",
+    "poster_path": "/l98Zns4oQe1BSvbF4hJ8oL6VSf0.jpg",
+    "backdrop_path": "/msqeiEyIRpPAtrCeRGFNZQ9tkJL.jpg",
+    "release_date": "2010-09-30",
+    "vote_average": 7.322,
+    "overview": "A wandering warrior finds an unlikely friend in the form of a young dragon. The two develop a close bond, until one day the dragon is snatched away. She then sets out on a relentless quest to reclaim her friend, finding in the end that her quest exacts a far greater price than she had ever imagined.",
+    "runtime": 14,
+    "genres": [
+      {
+        "id": 16,
+        "name": "Animation"
+      },
+      {
+        "id": 14,
+        "name": "Fantasy"
+      },
+      {
+        "id": 12,
+        "name": "Adventure"
+      }
+    ],
+    "media_type": "movie",
+    "fullFilm": "eRsGyueVLvQ"
+  },
+  {
+    "id": 133701,
+    "title": "Tears of Steel",
+    "poster_path": "/8qy3jRmaHR7f8VZh3iXCqCWfFsH.jpg",
+    "backdrop_path": "/fOy6SL5Zs2PFcNXwqEPIDPrLB1q.jpg",
+    "release_date": "2012-09-25",
+    "vote_average": 5.739,
+    "overview": "The film\u2019s premise is about a group of warriors and scientists, who gathered at the \u201cOude Kerk\u201d in Amsterdam to stage a crucial event from the past, in a desperate attempt to rescue the world from destructive robots.",
+    "runtime": 12,
+    "genres": [
+      {
+        "id": 878,
+        "name": "Science Fiction"
+      },
+      {
+        "id": 16,
+        "name": "Animation"
+      }
+    ],
+    "media_type": "movie",
+    "fullFilm": "R6MlUcmOul8"
+  },
+  {
+    "id": 891761,
+    "title": "Sprite Fright",
+    "poster_path": "/AjWJQOogG4Irpff6K49tzrUTb1s.jpg",
+    "backdrop_path": "/aCMT1okuiKFnyKHdCOez66rJKyT.jpg",
+    "release_date": "2024-04-06",
+    "vote_average": 7.7,
+    "overview": "Set in 80\u2019s-Britain, when a group of rowdy teenagers trek into an isolated forest, they discover peaceful mushroom creatures that turn out to be an unexpected force of nature.",
+    "runtime": 11,
+    "genres": [
+      {
+        "id": 16,
+        "name": "Animation"
+      },
+      {
+        "id": 27,
+        "name": "Horror"
+      },
+      {
+        "id": 35,
+        "name": "Comedy"
+      },
+      {
+        "id": 14,
+        "name": "Fantasy"
+      }
+    ],
+    "media_type": "movie",
+    "fullFilm": "_cMxraX_5RE"
+  },
+  {
+    "id": 358332,
+    "title": "Cosmos Laundromat",
+    "poster_path": "/5ZXi0oitpEgAdoJglFTc5SZF9nt.jpg",
+    "backdrop_path": "/f2wABsgj2lIR2dkDEfBZX8p4Iyk.jpg",
+    "release_date": "2015-08-10",
+    "vote_average": 6.365,
+    "overview": "On a desolate island, a suicidal sheep named Franck meets his fate\u2026in the form of a quirky salesman named Victor, who offers him the gift of a lifetime. The gift is many lifetimes, actually, in many different worlds \u2013 each lasting just a few minutes. In the sequel to the pilot, Franck will find a new reason to live\u2026in the form of a bewitching female adventurer named Tara, who awakens his long-lost lust for life. But can Franck keep up with her?",
+    "runtime": 12,
+    "genres": [
+      {
+        "id": 16,
+        "name": "Animation"
+      },
+      {
+        "id": 14,
+        "name": "Fantasy"
+      }
+    ],
+    "media_type": "movie",
+    "fullFilm": "Y-rmzh0PI3c"
+  }
+]

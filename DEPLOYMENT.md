@@ -1,7 +1,24 @@
 # ATLAS — Deployment Guide
 
 This guide explains how to deploy ATLAS to production. Production account requests go to the Vercel function in `frontend/api/auth`.
-The separate FastAPI host handles catalog, streaming and recommendations.
+Vercel serves the catalog and recommendations from `frontend/api/catalog.js`.
+Production does not depend on the standalone FastAPI host or a Hugging Face Space.
+
+## Production catalog
+
+- Configure `TMDB_API_KEY` as a server-only production secret. Redeploy after changing it.
+  Check `/api/catalog?action=details&id=27205` for source TMDB. A snapshot response
+  indicates an upstream failure or missing key. Episode data needs live TMDB.
+- Rebuild the fallback data with `python backend/app/export_catalog.py` after updating
+  trusted model artifacts. The compressed server file contains titles and ranked
+  neighbours. Ranking combines reciprocal ranks using the saved content and
+  collaborative weights. New titles use TMDB recommendations when available.
+- Use only approved full-film embeds in `frontend/server/films.json`. Verify the
+  TMDB ID and the uploader, test playback in a clean browser and retain a direct
+  viewing link. Other titles display regional watch options via TMDB and JustWatch.
+- Run `node --test tests/*.test.js` in frontend with TMDB_API_KEY set to include
+  the live integration test. Vite development reads it from backend/.env.
+
 
 ## Production accounts
 
@@ -12,7 +29,7 @@ The separate FastAPI host handles catalog, streaming and recommendations.
   id, username, email and password_hash, and UPDATE on username, avatar_url,
   preferences and liked_movie_ids. Restrict RLS policies to this role.
   Use the existing users table described in backend/app/database.py.
-- Keep `VITE_API_URL` for catalog traffic. Leave `VITE_AUTH_API_URL` unset for
+- `VITE_API_URL` is only used for local FastAPI accounts. Leave `VITE_AUTH_API_URL` unset for
   same-origin production accounts. Local Vite uses FastAPI by default.
 - Run `node --test tests/auth.test.js` and `npm run build` from frontend.
   Check `GET /api/auth/health` after deployment. A 503 means check the project

@@ -89,8 +89,10 @@ const Home = () => {
         if (isRefresh) setRefreshing(true);
         try {
             const likedMovies = JSON.parse(localStorage.getItem('nova_liked_movies') || '[]');
-            const likedIds = likedMovies.map(m => m.id);
+            const likedIds = likedMovies.filter(m => (m.media_type || 'movie') === mediaType).map(m => m.id);
             const response = await api.post(endpoints.home, {
+                alpha: Number(localStorage.getItem('recsys_alpha') ?? 0.3),
+                beta: Number(localStorage.getItem('recsys_beta') ?? 0.7),
                 liked_movie_ids: likedIds,
                 media_type: mediaType,
                 refresh: isRefresh
@@ -175,7 +177,7 @@ const Home = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/30 to-transparent" />
                         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="absolute bottom-20 left-8 md:left-16 max-w-2xl px-4">
                             <div className="flex items-center gap-2 mb-4 tracking-wider text-xs font-bold uppercase" style={{ color: 'var(--accent-1)' }}>
-                                <FlameIcon className="w-4 h-4" /> {mediaType === 'tv' ? '#1 Trending Series' : '#1 Trending This Week'}
+                                <FlameIcon className="w-4 h-4" /> {data.source === 'Atlas snapshot' ? 'Atlas picks · Offline catalog' : mediaType === 'tv' ? 'Trending series' : 'Trending this week'}
                             </div>
                             <h1 className="text-5xl md:text-7xl font-black text-white mb-4 leading-none tracking-tight">{heroTitle}</h1>
                             {hero_section.vote_average > 0 && (
@@ -187,12 +189,12 @@ const Home = () => {
                             )}
                             <p className="text-gray-300 text-lg md:text-xl mb-8 line-clamp-3 leading-relaxed">{hero_section.overview}</p>
                             {/* Premium Details Button */}
-                            <Link to={`/watch/${hero_section.id}`} className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl transition-all duration-300 active:scale-95">
+                            <Link to={`/watch/${hero_section.id}?type=${hero_section.media_type}`} className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl transition-all duration-300 active:scale-95">
                                 <span className="absolute inset-0 rounded-xl" style={{ background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))' }} />
                                 <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ background: 'linear-gradient(135deg, var(--accent-2), var(--accent-1))' }} />
                                 <span className="relative flex items-center gap-3 px-8 py-3.5 font-semibold" style={{ color: 'var(--accent-fg)' }}>
                                     <PlayIcon className="w-4 h-4" />
-                                    <span>Watch Now</span>
+                                    <span>View watch options</span>
                                 </span>
                             </Link>
                         </motion.div>

@@ -1,16 +1,11 @@
 import axios from 'axios';
 
-// Create an Axios instance pointing to our FastAPI backend
-const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000', // Matches your uvicorn address during development
-    headers: {
-        'Content-Type': 'application/json',
-    },
-});
+// Catalog and account functions share the production origin.
+const api = axios.create({ baseURL: '/api', timeout: 15000 });
 
 // Keep account tokens on the account service, even when the catalog is offline.
 export const accountApi = axios.create({
-    baseURL: import.meta.env.VITE_AUTH_API_URL || (import.meta.env.PROD ? '/api' : api.defaults.baseURL),
+    baseURL: import.meta.env.VITE_AUTH_API_URL || (import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_URL || 'http://localhost:8000'),
     timeout: 15000,
 });
 
@@ -42,16 +37,14 @@ accountApi.interceptors.response.use(
 );
 
 export const endpoints = {
-    home: '/catalog/home', // Now accepts POST
-    search: '/catalog/search',
-    hybridRecommendation: '/recommend/hybrid',
-    details: (tmdbId, type) => type ? `/catalog/details/${tmdbId}?media_type=${type}` : `/catalog/details/${tmdbId}`,
-    streams: (imdbId) => `/streams/${imdbId}`,
-    torrentStreams: (imdbId) => `/streams/torrentio/movie/${imdbId}`,
-    torrentStreamsTv: (imdbId, season, episode) => `/streams/torrentio/tv/${imdbId}/${season}/${episode}`,
-    tvSeason: (tmdbId, seasonNum) => `/catalog/tv/${tmdbId}/season/${seasonNum}`,
-    discover: '/catalog/discover',
-    genres: '/catalog/genres',
+    home: '/catalog?action=home',
+    search: '/catalog?action=search',
+    details: (id, type, weights) => '/catalog?' + new URLSearchParams({
+        action: 'details', id, media_type: type || 'movie', ...weights,
+    }),
+    tvSeason: (id, season) => '/catalog?' + new URLSearchParams({ action: 'season', id, season }),
+    discover: '/catalog?action=discover',
+    genres: '/catalog?action=genres',
 };
 
 export default api;

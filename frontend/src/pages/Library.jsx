@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import MovieCard from '../components/MovieCard';
-import api from '../services/api';
+import api, { endpoints } from '../services/api';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
@@ -63,12 +63,13 @@ const Library = () => {
 
                 await Promise.all(staleItems.map(async (item) => {
                     try {
-                        const res = await api.get(`/catalog/details/${item.id}`);
+                        const res = await api.get(endpoints.details(item.id, item.media_type));
                         const fullDetails = res.data;
-                        const idx = repaired.findIndex(r => r.id === item.id);
+                        const idx = repaired.findIndex(r => r === item);
                         if (idx !== -1) {
                             repaired[idx] = {
                                 id: fullDetails.id,
+                                media_type: fullDetails.media_type,
                                 title: fullDetails.title,
                                 poster_path: fullDetails.poster_path,
                                 poster_url: fullDetails.poster_path ? `https://image.tmdb.org/t/p/w500${fullDetails.poster_path}` : null,
@@ -97,10 +98,11 @@ const Library = () => {
         repairLibrary();
     }, []);
 
-    const removeMovie = (id) => {
-        const updated = likedMovies.filter(m => m.id !== id);
+    const removeMovie = (movie) => {
+        const updated = likedMovies.filter(m => m !== movie);
         setLikedMovies(updated);
         localStorage.setItem('nova_liked_movies', JSON.stringify(updated));
+        window.dispatchEvent(new Event('libraryUpdated'));
     };
 
     const switchViewMode = (mode) => {
@@ -172,10 +174,10 @@ const Library = () => {
                     className={`grid ${gridClass} ${gridGap}`}
                 >
                     {likedMovies.map((movie, i) => (
-                        <div key={movie.id} className="relative group">
+                        <div key={(movie.media_type || 'movie') + movie.id} className="relative group">
                             <MovieCard movie={movie} index={i} viewMode={currentStyle.cardMode} />
                             <button
-                                onClick={(e) => { e.preventDefault(); removeMovie(movie.id); }}
+                                onClick={(e) => { e.preventDefault(); removeMovie(movie); }}
                                 className="absolute top-3 right-3 p-2 bg-black/60 hover:bg-red-600/80 rounded-lg text-white opacity-0 group-hover:opacity-100 transition-all duration-200 z-20 backdrop-blur-sm"
                                 title="Remove from Library"
                             >

@@ -26,7 +26,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
     useEffect(() => {
         const checkSaved = () => {
             const list = JSON.parse(localStorage.getItem('nova_liked_movies') || '[]');
-            setSaved(list.some(m => m.id === movie.id));
+            setSaved(list.some(m => m.id === movie.id && (m.media_type || 'movie') === (movie.media_type || 'movie')));
         };
         checkSaved();
         
@@ -38,7 +38,7 @@ const MovieCard = ({ movie, index = 0, viewMode = 'grid' }) => {
         e.preventDefault();
         const list = JSON.parse(localStorage.getItem('nova_liked_movies') || '[]');
         if (saved) {
-            const newList = list.filter(m => m.id !== movie.id);
+            const newList = list.filter(m => m.id !== movie.id || (m.media_type || 'movie') !== (movie.media_type || 'movie'));
             localStorage.setItem('nova_liked_movies', JSON.stringify(newList));
             setSaved(false);
         } else {
