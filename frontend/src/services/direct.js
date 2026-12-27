@@ -10,8 +10,12 @@ async function playlist(base, tier, signal) {
     const variant = /^#EXT-X-STREAM-INF:.*RESOLUTION=(\d+)x(\d+)\b.*\r?\nindex\.m3u8$/m.exec(manifest);
     if (!manifest.startsWith('#EXTM3U') || !variant) return null;
     const width = Number(variant[1]), height = Number(variant[2]);
-    if (width < (tier === 2160 ? 3840 : 1920) || height < tier) return null;
-    return { id: 'direct', name: 'Atlas HD', benchmark: tier === 2160 ? 'Direct video · 4K' : 'Direct video',
+    // Scope films can omit the letterbox bars. Require full tier width
+    // and cap the crop at 2.5:1 so short strips cannot pass as HD.
+    const minWidth = tier === 2160 ? 3840 : 1920;
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+        width < minWidth || height < width / 2.5) return null;
+    return { id: 'direct', name: 'Atlas HD', benchmark: 'Direct video · ' + width + '×' + height,
         url, width, height };
 }
 

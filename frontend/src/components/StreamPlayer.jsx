@@ -22,7 +22,7 @@ function externalPlayer({ url }) {
 
 function sourceInfo(source) {
     if (source.rating === 'failed') return 'Marked broken';
-    if (source.rating === 'works') return 'Worked for you';
+    if (source.rating === 'works') return 'Previously marked working';
     if (source.status === 'failed') return 'Provider offline';
     return source.benchmark || 'Untested';
 }
@@ -45,9 +45,8 @@ function GuardedPlayer({ strict, cancel, ...props }) {
     </div>;
 }
 
-function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
+function EmbeddedPlayer({ id, url, name, title, recover }) {
     const frame = useRef(null);
-    const lastEvent = useRef(null);
     const [state, setState] = useState('opening');
 
     useEffect(() => {
@@ -71,16 +70,11 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
         const origin = new URL(url).origin;
         function receive(event) {
             if (!frame.current || event.source !== frame.current.contentWindow || event.origin !== origin) return;
-            const result = playbackEvent(id, event.data);
-            if (!result) return;
-            if (lastEvent.current && (!result.quality || result.quality === lastEvent.current.quality)) return;
-            lastEvent.current = result;
-            setState('playing');
-            onPlayback?.(id, result);
+            if (playbackEvent(id, event.data)) setState('playing');
         }
         window.addEventListener('message', receive);
         return () => window.removeEventListener('message', receive);
-    }, [id, url, onPlayback]);
+    }, [id, url]);
 
     useEffect(() => {
         if (state !== 'slow') return;
@@ -115,7 +109,7 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
     </>;
 }
 
-function Session({ movie, season, episode, sources = [], loading, probing, onFeedback, onPlayback }) {
+function Session({ movie, season, episode, sources = [], loading, probing, onFeedback }) {
     // Choosing a source is already an explicit action. Confirmation is optional
     // for standard embeds. The iframe sandbox applies in both modes.
     const [strict, setStrict] = useState(() => {
@@ -233,11 +227,11 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                         <div ref={stage} className="group relative aspect-video w-full overflow-hidden bg-black"
                             style={cinema ? { maxHeight: 'calc(100dvh - 10rem)' } : undefined}>
                             {active?.id === 'direct' ? (
-                                <DirectPlayer key={selection.attempt} url={active.url} title={label} onPlayback={onPlayback} />
+                                <DirectPlayer key={selection.attempt} url={active.url} title={label} />
                             ) : active ? (
                                 <GuardedPlayer key={selection.attempt} strict={strict} cancel={() => setSelection(null)} id={active.id}
                                     url={selection.alternate && active.alternate ? active.alternate : active.url}
-                                    name={active.name} title={label} onPlayback={onPlayback}
+                                    name={active.name} title={label}
                                     recover={recovery ? <button className={action} onClick={() => choose(recovery)}>Try {recovery.name}</button> :
                                         <button className={action} onClick={next}>Try next source</button>} />
                             ) : (
@@ -297,7 +291,7 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                                 Observed quality
                                 <select className={focus + ' rounded-lg border border-white/15 bg-neutral-900 p-2 text-white'}
                                     value={qualities.includes(active.quality) ? active.quality : ''}
-                                    onChange={event => onFeedback(active.id, 'works', event.target.value || null)}>
+                                    onChange={event => onFeedback(active.id, active.rating, event.target.value || null)}>
                                     <option value="">Unknown</option>
                                     {qualities.map(value => <option key={value} value={value}>{value}</option>)}
                                 </select>

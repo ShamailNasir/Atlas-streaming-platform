@@ -55,9 +55,7 @@ function Streams({ movie, season, episode, order, offline }) {
     }
     return <StreamPlayer movie={movie} season={season} episode={episode}
         sources={rankedSources(movie, season, episode, ratings, offline, order, direct ? [direct, ...extras] : extras)} loading={checking || probing} probing={probing || checking}
-        onFeedback={feedback} onPlayback={(id, result) => {
-            if (!ratings[id]?.rating) feedback(id, 'works', result.quality);
-        }} />;
+        onFeedback={feedback} />;
 }
 
 export default function WatchOptions({ movie, season, episode, seasonData, hideSpoilers }) {

@@ -43,3 +43,17 @@ test('series are scoped to exact episodes and prioritize real 4K variants', asyn
     assert.equal(await directSource(tv, undefined, 2, '../1'), null);
     assert.equal(request.mock.callCount(), 4);
 });
+
+test('scope films retain their real dimensions and outrank saved embed feedback', async t => {
+    const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(manifest.replace('1920x1080', '1920x834')));
+    const film = { media_type: 'movie', id: 1003596 };
+    const source = await directSource(film);
+    assert.match(source.url, /1003596\/1080p\/master.m3u8$/);
+    assert.equal(source.height, 834);
+    assert.match(source.benchmark, /1920×834/);
+    assert.equal(rankedSources(film, 1, 1, {venus:{rating:'works'}}, [], 'quality', [source])[0].id, 'direct');
+    fetch.mock.mockImplementation(async () => new Response(manifest.replace('1920x1080', '3840x1600')));
+    assert.match((await directSource(film)).url, /2160p/);
+    fetch.mock.mockImplementation(async () => new Response(manifest.replace('1920x1080', '1280x834')));
+    assert.equal(await directSource(film), null);
+});

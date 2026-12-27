@@ -2,9 +2,8 @@ import { openSharedVideo } from '../services/sharedVideo';
 import React, { useEffect, useRef, useState } from 'react';
 import { withinStream } from '../services/direct';
 
-export default function DirectPlayer({ url, title, onPlayback }) {
+export default function DirectPlayer({ url, title }) {
     const ref = useRef(null);
-    const reported = useRef(false);
     const [size, setSize] = useState('');
     const [status, setStatus] = useState('Opening Atlas HD…');
     useEffect(() => {
@@ -64,15 +63,7 @@ export default function DirectPlayer({ url, title, onPlayback }) {
             }}
             onCanPlay={() => setStatus('')}
             onWaiting={() => setStatus('Buffering…')}
-            onPlaying={() => setStatus('')}
-            onTimeUpdate={e => {
-                const v = e.currentTarget;
-                if (reported.current || v.paused || v.seeking || v.currentTime < 2 || !(v.duration > 60)) return;
-                reported.current = true;
-                const quality = v.videoWidth >= 3840 || v.videoHeight >= 2160 ? '4K' :
-                    v.videoWidth >= 1920 || v.videoHeight >= 1080 ? '1080p' : v.videoHeight >= 720 ? '720p' : 'SD';
-                onPlayback?.('direct', { quality });
-            }} />
+            onPlaying={() => setStatus('')} />
         {status && <div role="status" className="pointer-events-none absolute inset-x-0 top-4 text-center">
             <span className="inline-block rounded-lg bg-black/85 px-4 py-2 text-sm">{status}</span>
         </div>}
