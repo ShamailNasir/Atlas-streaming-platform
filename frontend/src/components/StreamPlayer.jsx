@@ -131,7 +131,7 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
     });
     const available = sources.filter(externalPlayer);
     const low = source => source.quality ? ['SD', '720p'].includes(source.quality) :
-        source.height < 1080 && source.width < 1920 && source.benchmark !== 'Other source';
+        source.height < 1080 && source.width < 1920 && source.benchmark !== 'Other source' && source.benchmark !== 'Untested';
     const list = available.filter(source => !hideLow || !low(source) || source.id === selection?.id);
     const nova = available.find(item => item.id === 'nova' && item.observed);
     const talesPremiere = movie.media_type === 'tv' && String(movie.id) === '76806' && Number(season) === 1 && Number(episode) === 1;
@@ -141,7 +141,7 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
     const direct = list.find(item => item.id === 'direct');
     const independent = active && preferred.find(item => item.id !== active.id &&
         (item.id === 'direct' || new URL(item.url).origin !== new URL(active.url).origin));
-    const recovery = independent || (active && preferred.find(item => item.id !== active.id && item.observed && item.id === 'nova'));
+    const recovery = independent || (active && preferred.find(item => item.id !== active.id && item.id === 'nova'));
     const first = probing ? null : (preferred.includes(direct) ? direct : preferred[0] || list[0]);
     const title = movie.title || movie.name;
     const label = movie.media_type === 'tv' ? `${title} · S${season} E${episode}` : title;
@@ -270,8 +270,8 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                                 {active.id === 'publisher' && active.height === 2160 &&
                                     <span className="px-2 text-xs text-white/80">For 4K, select Settings → Quality → 2160p in the player.</span>}
                                 {direct && active !== direct && <button type="button" className={action} onClick={() => choose(direct)}>Play Atlas HD</button>}
-                                {!direct && independent?.id === 'publisher' &&
-                                    <button type="button" className={action} onClick={() => choose(independent)}>Try {independent.name}</button>}
+                                {!direct && recovery && ['publisher', 'nova'].includes(recovery.id) &&
+                                    <button type="button" className={action} onClick={() => choose(recovery)}>Try {recovery.name}</button>}
                                 <button type="button" className={action} disabled={list.length < 2} onClick={next}>
                                     <SkipForward size={15} /> Next source
                                 </button>

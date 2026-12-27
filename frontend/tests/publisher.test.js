@@ -48,3 +48,16 @@ test('Star and Milky Way have a same-provider retry without changing episode or 
     }
     assert.ok(!rankedSources({...movie, imdb_id:'tt21209876/2'}, 1, 2).some(item => item.alternate));
 });
+
+test('TO BE HERO X can switch away from the shared host without changing episodes', () => {
+    const show = { media_type: 'tv', id: 272059, original_language: 'zh', genres: [{ id: 16 }] };
+    const rows = rankedSources(show, 1, 1);
+    assert.equal(rows[0].name, 'Crunchyroll');
+    for (const id of ['star', 'milkyway', 'nova']) {
+        const current = rows.find(row => row.id === id);
+        assert.equal(nextSource(rows, current, [id]).source.id, 'publisher');
+    }
+    const other = rankedSources(show, 1, 3);
+    assert.ok(!other.some(row => row.id === 'publisher'));
+    assert.equal(other.find(row => row.id === 'nova').benchmark, 'Untested');
+});

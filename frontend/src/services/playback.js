@@ -43,7 +43,7 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
     // without copying their category benchmark onto this title.
     const sources = [];
     const candidates = { ...samples[group], ...exact };
-    if (path.startsWith('tv/76806/1/') && !Object.hasOwn(candidates, 'nova')) candidates.nova = undefined;
+    if (group === 'donghua' && !Object.hasOwn(candidates, 'nova')) candidates.nova = undefined;
     for (const [id, sample] of Object.entries(candidates)) {
         if (sample === null && ratings?.[id]?.rating !== 'works') continue;
         const observed = Boolean(exact?.[id]);
