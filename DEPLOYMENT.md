@@ -19,6 +19,9 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
 - To refresh frontend/src/services/samples.json, test the pinned player in a
   clean browser. Check Inception (27205), Game of Thrones (1399 S2 E2),
   Squid Game (93405 S1 E1) and Fullmetal Alchemist Brotherhood (31911 S1 E1).
+  Sample a second title per category, including Solo Leveling (127532),
+  Queen of Tears (215720), Severance (95396), Interstellar (157336) and
+  Renegade Immortal (223911). Compare the runtime against the selected episode.
   Include only advancing long-form video. Record width, height and approximate
   seconds to first frame (elapsed time less playback time). Retry failures once.
 - /api/torrents resolves TMDB external IDs and fetches Torrentio metadata on demand.

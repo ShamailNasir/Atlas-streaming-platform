@@ -27,6 +27,8 @@ test('torrent playback uses exact files and a fixed loopback service', () => {
     const hash = 'a'.repeat(40);
     assert.equal(desktopUrl({hash,fileIdx:0}),'http://127.0.0.1:11470/' + hash + '/0');
     assert.equal(desktopUrl({hash,fileIdx:-1}),null);
+    assert.equal(desktopUrl({hash,fileIdx:null}),null);
+    assert.equal(desktopUrl({hash,fileIdx:null,movie:true}),'http://127.0.0.1:11470/' + hash + '/-1');
     assert.equal(desktopUrl({hash:'../',fileIdx:0}),null);
     const files = [{name:'1.webm'},{name:'2.mp4'},{name:'program.exe'}];
     assert.equal(selectFile(files,{fileIdx:1}),files[1]);

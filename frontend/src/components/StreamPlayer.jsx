@@ -239,7 +239,7 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
                                 })}
                             </ol>
                             <p className="mt-3 text-xs leading-relaxed text-white/60">
-                                Samples show resolution and estimated startup in a short test of a similar title. Quality and availability vary. Ratings are saved on this device.
+                                Samples show resolution and estimated startup for a short test in this category. Quality and availability vary. Ratings are saved on this device.
                             </p>
                         </div>
                     )}
