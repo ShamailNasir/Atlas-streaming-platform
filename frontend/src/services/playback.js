@@ -44,11 +44,11 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
             width, height, pixels: width * height, seconds, benchmark: exact && !observed ? 'Other source' : benchmark });
     }
     for (const source of extras) {
-        const result = samples.hardsubs?.[path]?.[source.id];
+        const result = samples.hardsubs?.[path]?.[source.shared ? 'sub-MEGA' : source.id];
         const [width, height, seconds] = result || [source.width, source.height];
         sources.push({ ...source, observed: Boolean(result), width, height,
             pixels: width * height || 0, seconds,
-            benchmark: result ? 'Tested ' + width + '\u00d7' + height + ' \u00b7 ~' + seconds + 's' : source.benchmark });
+            benchmark: source.shared ? source.benchmark : result ? 'Tested ' + width + '\u00d7' + height + ' \u00b7 ~' + seconds + 's' : source.benchmark });
     }
     sources.push({ id: 'auto', name: 'Auto', url: base, benchmark: 'Automatic fallback' });
     if (!tv && /^[\w-]{11}$/.test(movie.fullFilm || '')) {

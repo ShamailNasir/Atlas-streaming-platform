@@ -2,7 +2,7 @@ import DirectPlayer from './DirectPlayer';
 import React, { useEffect, useRef, useState } from 'react';
 import {
     Check, Clapperboard, Loader2, Maximize2, Minimize2, Play, RotateCw,
-    SkipForward, Square, ThumbsDown, ThumbsUp,
+    ShieldCheck, SkipForward, Square, ThumbsDown, ThumbsUp,
 } from 'lucide-react';
 import { playbackEvent } from '../services/playback';
 
@@ -25,6 +25,24 @@ function sourceInfo(source) {
     if (source.rating === 'works') return 'Worked for you';
     if (source.status === 'failed') return 'Provider offline';
     return source.benchmark || 'Untested';
+}
+
+function GuardedPlayer({ strict, cancel, ...props }) {
+    const [allowed, setAllowed] = useState(false);
+    const p2p = props.id === 'sub-DTube';
+    if (allowed || (!strict && !p2p)) return <EmbeddedPlayer {...props} />;
+    return <div className="absolute inset-0 flex flex-col items-center justify-center overflow-auto bg-zinc-950 p-3 text-center">
+        <ShieldCheck size={28} className="mb-2 hidden text-emerald-300 sm:block" />
+        <h3 className="text-sm font-semibold sm:text-lg">{props.name} is paused for privacy</h3>
+        <p className="my-2 max-w-md text-xs text-white/75 sm:text-sm">
+            Popups are blocked. This external player may show ads or mature images inside the video area.
+            {p2p && ' DTube may also share your IP address with video peers.'}
+        </p>
+        <div className="flex gap-2">
+            <button type="button" className={action} onClick={cancel}>Cancel</button>
+            <button type="button" className={action + ' bg-white/15'} onClick={() => setAllowed(true)}>Load once</button>
+        </div>
+    </div>;
 }
 
 function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
@@ -69,7 +87,7 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
             src={url}
             sandbox="allow-scripts allow-same-origin allow-presentation"
             referrerPolicy="strict-origin-when-cross-origin"
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture; camera 'none'; microphone 'none'; geolocation 'none'; clipboard-read 'none'; clipboard-write 'none'; payment 'none'"
             allowFullScreen
             className="absolute inset-0 w-full h-full border-0"
             onLoad={() => setState(previous => previous === 'opening' ? 'loaded' : previous)}
@@ -87,6 +105,9 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
 }
 
 function Session({ movie, season, episode, sources = [], loading, probing, onFeedback, onPlayback }) {
+    const [strict, setStrict] = useState(() => {
+        try { return localStorage.getItem('atlas.askBeforeEmbeds') !== 'false'; } catch { return true; }
+    });
     const [selection, setSelection] = useState(null);
     const [cinema, setCinema] = useState(false);
     const stage = useRef(null);
@@ -103,7 +124,7 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
     const preferred = list.filter(item => item.rating === 'works' ||
         (item.rating !== 'failed' && item.status !== 'failed'));
     const direct = list.find(item => item.id === 'direct');
-    const first = probing ? null : preferred[0] || list[0];
+    const first = probing ? null : (strict && preferred.includes(direct) ? direct : preferred[0] || list[0]);
     const title = movie.title || movie.name;
     const label = movie.media_type === 'tv' ? `${title} · S${season} E${episode}` : title;
 
@@ -152,6 +173,10 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
     function next() {
         const pos = list.indexOf(active);
         const remaining = [...list.slice(pos + 1), ...list.slice(0, pos)];
+        // A whole player host may be blocked. Try another host before cycling its mirrors.
+        const otherHost = remaining.find(item => preferred.includes(item) &&
+            (item.id === 'direct' || new URL(item.url).origin !== new URL(active.url).origin));
+        if (otherHost && active.id !== 'direct') return choose(otherHost);
         choose(remaining.find(item => preferred.includes(item)) || remaining[0]);
     }
 
@@ -174,13 +199,26 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                             {cinema ? 'Exit cinema' : 'Cinema'}
                         </button>
                     </header>
+                    <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/75">
+                        <span className="inline-flex items-center gap-2 text-emerald-300"><ShieldCheck size={16} /> Popups blocked</span>
+                        <label className="inline-flex cursor-pointer items-center gap-2">
+                            <input type="checkbox" checked={strict} className="h-4 w-4 accent-emerald-300" onChange={e => {
+                                const value = e.target.checked;
+                                setStrict(value);
+                                if (value && active?.id !== 'direct') setSelection(null);
+                                try { localStorage.setItem('atlas.askBeforeEmbeds', String(value)); } catch { /* Session only */ }
+                            }} />
+                            Ask before loading external players
+                        </label>
+                        {direct && <span className="sm:ml-auto">Atlas HD skips external player scripts</span>}
+                    </div>
                     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#090b10] shadow-2xl">
                         <div ref={stage} className="group relative aspect-video w-full overflow-hidden bg-black"
                             style={cinema ? { maxHeight: 'calc(100dvh - 10rem)' } : undefined}>
                             {active?.id === 'direct' ? (
                                 <DirectPlayer key={selection.attempt} url={active.url} title={label} onPlayback={onPlayback} />
                             ) : active ? (
-                                <EmbeddedPlayer key={selection.attempt} id={active.id} url={active.url}
+                                <GuardedPlayer key={selection.attempt} strict={strict} cancel={() => setSelection(null)} id={active.id} url={active.url}
                                     name={active.name} title={label} onPlayback={onPlayback}
                                     recover={direct ? <button className={action} onClick={() => choose(direct)}>Play Atlas HD</button> :
                                         <button className={action} onClick={next}>Try next source</button>} />

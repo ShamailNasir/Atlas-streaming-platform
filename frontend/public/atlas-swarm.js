@@ -1,9 +1,14 @@
-// Only handle media ranges from the tab that owns the torrent. Never serve documents.
+// Only handle media ranges from the tab that owns playback. Never serve documents.
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', event => {
     const request = event.request;
     const url = new URL(request.url);
+    if (url.origin === self.location.origin && /^\/atlas-video\/[a-f0-9-]{36}$/.test(url.pathname)) {
+        event.respondWith(request.destination === 'video' && request.method === 'GET'
+            ? media(event, 'atlas-video') : new Response(null, { status: 403 }));
+        return;
+    }
     if (url.origin !== self.location.origin || !url.pathname.startsWith('/webtorrent/')) return;
     if (url.pathname === '/webtorrent/cancel/' || url.pathname === '/webtorrent/keepalive/') {
         event.respondWith(new Response());
@@ -17,7 +22,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(media(event));
 });
 
-async function media({ clientId, request }) {
+async function media({ clientId, request }, type = 'webtorrent') {
     const owner = await self.clients.get(clientId);
     if (!owner) return new Response(null, { status: 410 });
     const { port1: port, port2 } = new MessageChannel();
@@ -30,7 +35,7 @@ async function media({ clientId, request }) {
     const data = await new Promise(resolve => {
         timer = setTimeout(() => resolve(null), 15000);
         port.onmessage = e => resolve(e.data);
-        owner.postMessage({ type: 'webtorrent', url: request.url, method: 'GET',
+        owner.postMessage({ type, url: request.url, method: 'GET',
             headers: Object.fromEntries(request.headers), destination: 'video' }, [port2]);
     });
     clearTimeout(timer);

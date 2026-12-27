@@ -6,14 +6,14 @@ import { donghua, rankedSources } from '../services/playback';
 
 function Streams({ movie, season, episode, order, offline }) {
     const key = ['atlas.sources', movie.media_type, movie.id, season, episode].join('.');
-    const [probing, setProbing] = useState(movie.media_type === 'movie');
+    const [probing, setProbing] = useState(true);
     const [direct, setDirect] = useState(null);
     useEffect(() => {
         const controller = new AbortController();
         let mounted = true;
         const timer = setTimeout(() => controller.abort(), 4000);
-        directSource(movie, controller.signal).then(source => {
-            if (!controller.signal.aborted) setDirect(source);
+        directSource(movie, controller.signal, season, episode).then(source => {
+            if (source && !controller.signal.aborted) setDirect(source);
         }).catch(() => {}).finally(() => {
             clearTimeout(timer);
             if (mounted) setProbing(false);
@@ -23,7 +23,7 @@ function Streams({ movie, season, episode, order, offline }) {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [movie.id, movie.media_type]);
+    }, [movie.id, movie.media_type, season, episode]);
     const [extras, setExtras] = useState([]);
     const [checking, setChecking] = useState(false);
     useEffect(() => {
@@ -33,7 +33,13 @@ function Streams({ movie, season, episode, order, offline }) {
         const query = new URLSearchParams({ id: movie.id, season, episode });
         fetch('/api/donghua?' + query, { signal: controller.signal })
             .then(res => res.json()).then(data => {
-                if (!controller.signal.aborted && Array.isArray(data.sources)) setExtras(data.sources);
+                if (!controller.signal.aborted && Array.isArray(data.sources)) {
+                    const shared = data.sources.find(item => item.id === 'sub-MEGA');
+                    if (shared && navigator.serviceWorker) {
+                        setDirect(current => current || { id: 'direct', name: 'Atlas HD', url: shared.url, benchmark: 'MEGA · English', shared: true });
+                    }
+                    setExtras(data.sources);
+                }
             }).catch(() => {}).finally(() => { if (!controller.signal.aborted) setChecking(false); });
         return () => controller.abort();
     }, [movie, season, episode]);
@@ -48,7 +54,7 @@ function Streams({ movie, season, episode, order, offline }) {
         try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Session only */ }
     }
     return <StreamPlayer movie={movie} season={season} episode={episode}
-        sources={rankedSources(movie, season, episode, ratings, offline, order, direct ? [direct, ...extras] : extras)} loading={checking || probing} probing={probing}
+        sources={rankedSources(movie, season, episode, ratings, offline, order, direct ? [direct, ...extras] : extras)} loading={checking || probing} probing={probing || checking}
         onFeedback={feedback} onPlayback={(id, result) => {
             if (!ratings[id]?.rating) feedback(id, 'works', result.quality);
         }} />;

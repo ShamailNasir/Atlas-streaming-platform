@@ -1,3 +1,4 @@
+import { openSharedVideo } from '../services/sharedVideo';
 import React, { useEffect, useRef, useState } from 'react';
 import { withinStream } from '../services/direct';
 
@@ -9,6 +10,7 @@ export default function DirectPlayer({ url, title, onPlayback }) {
     useEffect(() => {
         let disposed = false;
         let engine;
+        const abort = new AbortController();
         const video = ref.current;
         const fail = () => {
             if (!disposed) setStatus('Direct video unavailable. Reload or choose another source below.');
@@ -17,6 +19,9 @@ export default function DirectPlayer({ url, title, onPlayback }) {
             if (!video.readyState) setStatus('Still waiting for video. Try another source below.');
         }, 12000);
         async function start() {
+            if (url.startsWith('https://mega.nz/')) {
+                return openSharedVideo(url, video, abort.signal, fail);
+            }
             if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = url;
                 return;
@@ -41,6 +46,7 @@ export default function DirectPlayer({ url, title, onPlayback }) {
         start().catch(fail);
         return () => {
             disposed = true;
+            abort.abort();
             clearTimeout(timer);
             video.removeEventListener('error', fail);
             engine?.destroy();

@@ -33,10 +33,25 @@ export function episodes(html) {
 export function embeds(html) {
     const sources = new Map();
     for (const [, encoded, label] of html.matchAll(/<option\b[^>]*?\bvalue=["']([A-Za-z0-9+/=]{10,4096})["'][^>]*>([^<]{1,100})<\/option>/gi)) {
-        if (!/hardsub\s+english\b/i.test(label)) continue;
+        const dtube = /^\s*dtube\s+eng(?:lish)?(?:\s+ax)?\s*$/i.test(label);
+        if (!dtube && !/hardsub\s+english\b/i.test(label)) continue;
         const frame = Buffer.from(encoded, 'base64').toString();
         const url = frame.match(/<iframe\b[^>]*?\ssrc=["']([^"']+)["']/i)?.[1];
         if (!url) continue;
+        // DTube streams are restricted to its player. Keep the original embed.
+        if (dtube) {
+            if (/^https:\/\/play\.d\.tube\?v=[1-9A-HJ-NP-Za-km-z]{21,22}$/.test(url)) {
+                sources.set('DTube', { id: 'sub-DTube', name: 'DTube \u00b7 English', url,
+                    width: 1694, height: 720, benchmark: 'English hardsub \u00b7 720p' });
+            }
+            continue;
+        }
+        // The verified English EP88 upload uses a protocol-relative embed.
+        if (/^(?:https:)?\/\/ok\.ru\/videoembed\/9766906694196\?nochat=1$/.test(url)) {
+            sources.set('OK.ru', { id: 'sub-OK.ru', name: 'OK.ru \u00b7 English',
+                url: new URL(url, origin).href, width: 852, height: 362, benchmark: 'English hardsub' });
+            continue;
+        }
         let host;
         if (/^https:\/\/mega\.nz\/embed\/[\w-]{8}#[\w-]{43}$/.test(url)) host = 'MEGA';
         if (/^https:\/\/geo\.dailymotion\.com\/player\/[a-z0-9]+\.html\?video=[a-z0-9]+$/i.test(url)) host = 'Dailymotion';
@@ -60,6 +75,7 @@ export default async function handler(req, res) {
         }
         const path = series.get(slug).paths.get(Number(episode));
         let sources = path ? embeds(await page(path)) : [];
+        if (id !== '223911' || episode !== '88') sources = sources.filter(s => s.id !== 'sub-OK.ru');
         // The original EP88 upload was removed. Dailymotion EP171 and EP172 ran several minutes short.
         if (id === '223911') {
             if (episode === '88') sources = sources.filter(s => s.id !== 'sub-MEGA');
