@@ -5,7 +5,7 @@ import { browserClient, relayUrl, selectFile } from '../services/swarm';
 
 const button = 'rounded-lg bg-white/10 hover:bg-white/20 px-4 py-2 text-sm font-semibold';
 
-export default function TorrentPlayer({ item, close }) {
+export default function TorrentPlayer({ item, close, onStream, browserCount, onFailure, alternate, choose }) {
     const [mode, setMode] = useState('');
     const [error, setError] = useState('');
     const [stats, setStats] = useState('');
@@ -98,6 +98,10 @@ export default function TorrentPlayer({ item, close }) {
         };
     }, [item, mode, relay]);
 
+    useEffect(() => {
+        if (error) onFailure(item.hash);
+    }, [error, item.hash, onFailure]);
+
     function start(next) {
         setError('');
         setNotice('');
@@ -120,9 +124,22 @@ export default function TorrentPlayer({ item, close }) {
             </div>
         </> : <>
             {error && <p role="alert" className="my-3 text-sm text-amber-200">{error}</p>}
+            {!relay && <p className="my-3 text-sm text-white/80">
+                {browserCount === undefined ? 'The listed seeder count includes desktop clients. Check browser seeds above before playing.' :
+                    browserCount === 0 ? 'No browser seeds reported. Desktop-only peers cannot connect here.' :
+                        browserCount + (browserCount === 1 ? ' browser seed' : ' browser seeds') + ' reported. A connection is still required.'}
+            </p>}
             <p className="my-3 text-sm text-white/80">Direct WebRTC playback shares your IP with peers, may upload pieces and uses temporary storage. Only stream files you have permission to access.</p>
             <button className="rounded-lg bg-sky-300 px-4 py-2 text-sm font-semibold text-black hover:bg-sky-200" onClick={() => start(relay ? 'relay' : 'browser')}>Play in browser</button>
             {relay && <button className={button + ' ml-2'} onClick={() => start('browser')}>Use WebRTC instead</button>}
         </>}
+        {(!mode || mode === 'browser') &&
+            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-white/75">
+                {alternate && <button type="button" className={button} onClick={choose}>
+                    Select {alternate.quality} torrent with reported browser seeds
+                </button>}
+                <button type="button" className={button} onClick={onStream}>Try streaming instead</button>
+                <span>Switch to a non-torrent source for the same selection.</span>
+            </div>}
     </div>;
 }

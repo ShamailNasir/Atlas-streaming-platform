@@ -90,8 +90,12 @@ function Filter({ label, value, onChange, children }) {
     </label>;
 }
 
-function Results({ items }) {
+function Results({ items, onStream }) {
     const [current, setCurrent] = useState(null);
+    const [failed, setFailed] = useState([]);
+    const markFailed = React.useCallback(hash => {
+        setFailed(prev => prev.includes(hash) ? prev : [...prev, hash]);
+    }, []);
     const [counts, setCounts] = useState({});
     const [checking, setChecking] = useState(false);
     const [summary, setSummary] = useState('');
@@ -145,6 +149,9 @@ function Results({ items }) {
         return seedOrder || qualityOrder;
     });
 
+    const alternate = current && visible.find(item =>
+        item.hash !== current.hash && counts[item.hash] > 0 && !failed.includes(item.hash));
+
     return <>
         <div className="mb-4 flex flex-wrap items-center gap-3 text-xs text-white/75">
             <button className={secondary} type="button" disabled={checking || !visible.length} onClick={inspect}>
@@ -152,7 +159,10 @@ function Results({ items }) {
             </button>
             <span role="status">{summary || 'Checks up to 50 release IDs with public trackers without joining the torrents.'}</span>
         </div>
-        {current && <TorrentPlayer key={current.hash} item={current} close={() => setCurrent(null)} />}
+        {current && <TorrentPlayer key={current.hash} item={current} close={() => setCurrent(null)}
+            onStream={onStream} browserCount={counts[current.hash]}
+            onFailure={markFailed}
+            alternate={alternate} choose={() => setCurrent(alternate)} />}
         <div className="mb-3 flex flex-wrap gap-2">
             {['1080p', '4K'].map(q => <button key={q} type="button" className={secondary + ' aria-pressed:bg-sky-800'}
                 aria-pressed={filters.quality === q} onClick={() => change('quality')(filters.quality === q ? '' : q)}>
@@ -225,7 +235,7 @@ function Results({ items }) {
     </>;
 }
 
-function Catalog({ query, label }) {
+function Catalog({ query, label, onStream }) {
     const [data, setData] = useState(null);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
@@ -283,7 +293,7 @@ function Catalog({ query, label }) {
             </div>
             {data.items.length ? <>
                 <p className="mb-4 text-xs text-white/70">In-browser streaming uses WebRTC. A release can have many total seeders and no browser peers. Check browser seeds first, then choose Stream.</p>
-                <Results items={data.items} />
+                <Results onStream={onStream} items={data.items} />
             </> : (
                 <p role="status" className="py-10 text-center text-sm text-white/75">
                     {data.detail || (unavailable ? 'Torrent sources are temporarily unavailable.' : 'No torrents found for this selection.')}
@@ -293,7 +303,7 @@ function Catalog({ query, label }) {
     </section>;
 }
 
-export default function TorrentCatalog({ movie, season, episode }) {
+export default function TorrentCatalog({ movie, season, episode, onStream }) {
     const tv = movie.media_type === 'tv';
     const query = new URLSearchParams({ type: tv ? 'tv' : 'movie', id: movie.id });
     if (tv) {
@@ -301,5 +311,5 @@ export default function TorrentCatalog({ movie, season, episode }) {
         query.set('episode', episode);
     }
     const label = (movie.title || movie.name) + (tv ? ` · S${season} E${episode}` : '');
-    return <Catalog key={query.toString()} query={query.toString()} label={label} />;
+    return <Catalog onStream={onStream} key={query.toString()} query={query.toString()} label={label} />;
 }

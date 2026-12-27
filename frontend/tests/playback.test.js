@@ -62,3 +62,10 @@ test('Tales prefers measured episodes and preserves other players', () => {
     assert.equal(rankedSources(show, 1, 6).find(s => s.id === 'nova').benchmark, 'Untested');
     assert.ok(!rankedSources(show, 2, 1).some(s => s.id === 'nova' && s.observed));
 });
+
+test('Weak Hero S2E1 ranks the two measured 1080p players without leaking to other episodes', () => {
+    const show = { media_type: 'tv', id: 200709, original_language: 'ko' };
+    const measured = episode => rankedSources(show, 2, episode, {}, [], 'quality').filter(s => s.observed);
+    assert.deepEqual(measured(1).map(s => [s.id, s.height]), [['star', 1080], ['milkyway', 1080]]);
+    assert.deepEqual(measured(2), []);
+});

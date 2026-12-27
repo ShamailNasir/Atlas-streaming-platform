@@ -87,7 +87,7 @@ export default function WatchOptions({ movie, season, episode, seasonData, hideS
             </select>}
         </div>
         {name && <p className="mb-3 text-sm text-white/70">S{season} E{episode} · {name}</p>}
-        {torrents ? <TorrentCatalog movie={movie} season={season} episode={episode} /> :
+        {torrents ? <TorrentCatalog onStream={() => setTorrents(false)} movie={movie} season={season} episode={episode} /> :
             <Streams key={[movie.media_type, movie.id, season, episode].join('.')} {...{ movie, season, episode, order, offline }} />}
     </div>;
 }
