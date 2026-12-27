@@ -24,6 +24,14 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
 - /api/torrents resolves TMDB external IDs and fetches Torrentio metadata on demand.
   An empty list and a provider outage have separate UI states. Magnets can
   reference whole packs. The viewer selects files in their own client.
+- /api/donghua uses a fixed TMDB season to AnimeXin series mapping and looks up
+  exact numbered episodes. Add a mapping only after checking episode order.
+  Only allowlisted English hardsub embeds are accepted. Site HTML stays server-side.
+- Torrent playback starts only after a mode is chosen. WebTorrent uses the
+  same-origin /atlas-swarm.js worker for video byte ranges and WebRTC peers.
+  Keep this file accessible as JavaScript and do not cache media responses.
+  The optional Stremio Service route targets 127.0.0.1 port 11470 on the
+  viewer's device. Atlas does not host a public torrent proxy.
 - Run `node --test tests/*.test.js` in frontend with TMDB_API_KEY set to include
   the live integration test. Vite development reads it from backend/.env.
 
@@ -39,6 +47,14 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
   Use the existing users table described in backend/app/database.py.
 - `VITE_API_URL` is only used for local FastAPI accounts. Leave `VITE_AUTH_API_URL` unset for
   same-origin production accounts. Local Vite uses FastAPI by default.
+- /api/donghua uses a fixed TMDB season to AnimeXin series mapping and looks up
+  exact numbered episodes. Add a mapping only after checking episode order.
+  Only allowlisted English hardsub embeds are accepted. Site HTML stays server-side.
+- Torrent playback starts only after a mode is chosen. WebTorrent uses the
+  same-origin /atlas-swarm.js worker for video byte ranges and WebRTC peers.
+  Keep this file accessible as JavaScript and do not cache media responses.
+  The optional Stremio Service route targets 127.0.0.1 port 11470 on the
+  viewer's device. Atlas does not host a public torrent proxy.
 - Run `node --test tests/auth.test.js` and `npm run build` from frontend.
   Check `GET /api/auth/health` after deployment. A 503 means check the project
   status, pooler, schema permissions and server secrets. Resume a paused

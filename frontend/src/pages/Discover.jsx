@@ -55,6 +55,7 @@ const CATEGORIES = {
     movie: { mediaType: 'movie', language: 'en', genre: null, votes: 300 },
     tv: { mediaType: 'tv', language: 'en', genre: null, votes: 300 },
     anime: { mediaType: 'tv', language: 'ja', genre: '16', votes: 50 },
+    donghua: { mediaType: 'tv', language: 'zh', genre: '16', votes: 1 },
     kdrama: { mediaType: 'tv', language: 'ko', genre: '18', votes: 50 },
 };
 
@@ -203,6 +204,7 @@ const Discover = () => {
                                         <button onClick={() => selectCategory('tv')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'tv' ? chipActive : { color: 'var(--text-secondary)' }}><TvIcon className="w-3.5 h-3.5" /> Series</button>
                                         <button onClick={() => selectCategory('anime')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'anime' ? { background: 'linear-gradient(135deg, #db2777, #7c3aed)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🎌 Anime</button>
                                         <button onClick={() => selectCategory('kdrama')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'kdrama' ? { background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇰🇷 K-Drama</button>
+                                        <button onClick={() => selectCategory('donghua')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'donghua' ? { background: 'linear-gradient(135deg, #e11d48, #b45309)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇨🇳 Donghua</button>
                                     </div>
                                 </div>
                                 {/* Sort */}

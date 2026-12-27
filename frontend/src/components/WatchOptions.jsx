@@ -1,10 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import StreamPlayer from './StreamPlayer';
 import TorrentCatalog from './TorrentCatalog';
-import { rankedSources } from '../services/playback';
+import { donghua, rankedSources } from '../services/playback';
 
 function Streams({ movie, season, episode, order, offline }) {
     const key = ['atlas.sources', movie.media_type, movie.id, season, episode].join('.');
+    const [extras, setExtras] = useState([]);
+    const [checking, setChecking] = useState(false);
+    useEffect(() => {
+        if (!donghua(movie)) return;
+        const controller = new AbortController();
+        setChecking(true);
+        const query = new URLSearchParams({ id: movie.id, season, episode });
+        fetch('/api/donghua?' + query, { signal: controller.signal })
+            .then(res => res.json()).then(data => {
+                if (!controller.signal.aborted && Array.isArray(data.sources)) setExtras(data.sources);
+            }).catch(() => {}).finally(() => { if (!controller.signal.aborted) setChecking(false); });
+        return () => controller.abort();
+    }, [movie, season, episode]);
     const [ratings, setRatings] = useState(() => {
         try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
     });
@@ -16,7 +29,7 @@ function Streams({ movie, season, episode, order, offline }) {
         try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Session only */ }
     }
     return <StreamPlayer movie={movie} season={season} episode={episode}
-        sources={rankedSources(movie, season, episode, ratings, offline, order)}
+        sources={rankedSources(movie, season, episode, ratings, offline, order, extras)} loading={checking}
         onFeedback={feedback} onPlayback={(id, result) => {
             if (!ratings[id]?.rating) feedback(id, 'works', result.quality);
         }} />;
@@ -25,7 +38,7 @@ function Streams({ movie, season, episode, order, offline }) {
 export default function WatchOptions({ movie, season, episode, seasonData }) {
     const [torrents, setTorrents] = useState(false);
     const [offline, setOffline] = useState([]);
-    const [order, setOrder] = useState('recommended');
+    const [order, setOrder] = useState(donghua(movie) ? 'recommended' : 'quality');
     useEffect(() => {
         const controller = new AbortController();
         fetch('/api/sources', { signal: controller.signal }).then(r => r.json()).then(data => {

@@ -1,3 +1,4 @@
+import TorrentPlayer from './TorrentPlayer';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Loader2, Magnet, RotateCw, Users } from 'lucide-react';
 
@@ -28,7 +29,7 @@ function normalize(item) {
     const resolution = /4k|2160/i.test(quality) ? 2160 : Number(quality.match(/\d{3,4}/)?.[0] || 0);
     const language = text(item.language) || 'Unknown';
     return {
-        hash, quality, resolution, magnet: safeMagnet,
+        hash, quality, resolution, fileIdx: number(item.fileIdx), magnet: safeMagnet,
         title: text(item.title) || text(item.filename) || hash,
         filename: text(item.filename),
         language, languages: language.split('/').map(text).filter(Boolean),
@@ -44,7 +45,7 @@ function formatSize(bytes) {
     return bytes >= gib ? (bytes / gib).toFixed(2) + ' GiB' : Math.ceil(bytes / 1024 ** 2) + ' MiB';
 }
 
-function MagnetActions({ item }) {
+function MagnetActions({ item, play }) {
     const [status, setStatus] = useState('');
     useEffect(() => {
         if (status !== 'copied') return;
@@ -62,6 +63,7 @@ function MagnetActions({ item }) {
     }
 
     return <div className="flex flex-wrap gap-2 sm:justify-end sm:max-w-[17rem]">
+        <button type="button" className={button + ' bg-sky-300 text-black hover:bg-sky-200'} onClick={play}>Stream</button>
         <button type="button" className={secondary} onClick={copy} aria-live="polite">
             {status === 'copied' ? <><Check size={15} /> Copied</> : <><Copy size={15} /> Copy</>}
         </button>
@@ -87,9 +89,10 @@ function Filter({ label, value, onChange, children }) {
 }
 
 function Results({ items }) {
+    const [current, setCurrent] = useState(null);
     const [filters, setFilters] = useState(initialFilters);
     const [limit, setLimit] = useState(25);
-    const [sort, setSort] = useState('seeds');
+    const [sort, setSort] = useState('hd');
     useEffect(() => setLimit(25), [filters, sort]);
     const change = field => value => setFilters(previous => ({ ...previous, [field]: value }));
     const qualities = [...new Set([...items].sort((a, b) => b.resolution - a.resolution).map(item => item.quality))];
@@ -101,7 +104,11 @@ function Results({ items }) {
         (!filters.language || item.languages.includes(filters.language)) &&
         (!filters.seeds || (item.seeds !== null && item.seeds >= Number(filters.seeds))) &&
         (!filters.size || (item.size !== null && item.size <= Number(filters.size) * gib)));
+    // Prefer seeded HD releases. Within each tier, more peers improve startup odds.
+    const tier = item => (item.seeds > 0 ? 4 : 0) + (item.resolution >= 1080 ? 2 : 0) +
+        (item.fileIdx !== null || item.movie ? 1 : 0);
     visible.sort((a, b) => {
+        if (sort === 'hd' && tier(a) !== tier(b)) return tier(b) - tier(a);
         const seedOrder = (b.seeds ?? -1) - (a.seeds ?? -1);
         const qualityOrder = b.resolution - a.resolution;
         if (sort === 'quality') return qualityOrder || seedOrder;
@@ -112,6 +119,13 @@ function Results({ items }) {
     });
 
     return <>
+        {current && <TorrentPlayer key={current.hash} item={current} close={() => setCurrent(null)} />}
+        <div className="mb-3 flex flex-wrap gap-2">
+            {['1080p', '4K'].map(q => <button key={q} type="button" className={secondary + ' aria-pressed:bg-sky-800'}
+                aria-pressed={filters.quality === q} onClick={() => change('quality')(filters.quality === q ? '' : q)}>
+                {q} ({items.filter(item => item.quality === q).length})
+            </button>)}
+        </div>
         <input type="search" placeholder="Search releases, codecs or indexers" aria-label="Search releases"
             className="mb-4 w-full rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm text-white"
             value={filters.search} onChange={e => change('search')(e.target.value)} />
@@ -133,6 +147,7 @@ function Results({ items }) {
                 {[1, 2, 5, 10, 20, 50].map(n => <option value={n} key={n}>{n} GiB</option>)}
             </Filter>
             <Filter label="Sort by" value={sort} onChange={setSort}>
+                <option value="hd">HD with seeders</option>
                 <option value="seeds">Most seeders</option>
                 <option value="quality">Highest resolution</option>
                 <option value="language">Language</option>
@@ -161,7 +176,7 @@ function Results({ items }) {
                         {item.filename && item.filename !== item.title && <p className="mt-1 break-all text-xs text-white/65" dir="auto">{item.filename}</p>}
                         <p className="mt-2 break-words text-xs text-white/70">{[item.language, item.codec, item.source].filter(Boolean).join(' · ')}</p>
                     </div>
-                    <MagnetActions item={item} />
+                    <MagnetActions item={item} play={() => setCurrent(item)} />
                 </li>
             ))}
             {limit < visible.length && <li className="text-center">
@@ -185,7 +200,8 @@ function Catalog({ query, label }) {
                 const response = await fetch('/api/torrents?' + query, { signal: controller.signal });
                 const payload = await response.json();
                 if (!Array.isArray(payload?.items)) throw new Error('Missing torrent results');
-                const items = payload.items.map(normalize).filter(Boolean);
+                const items = payload.items.map(normalize).filter(Boolean)
+                    .map(item => ({ ...item, movie: query.startsWith('type=movie&') }));
                 if (active) setData({
                     items, providers: Array.isArray(payload.providers) ? payload.providers.filter(p => text(p?.name)) : [],
                     unavailable: !response.ok || payload.status === 'unavailable',
@@ -229,7 +245,7 @@ function Catalog({ query, label }) {
                 ))}
             </div>
             {data.items.length ? <>
-                <p className="mb-4 text-xs text-white/70">Open a magnet in your torrent client. For multi-file releases, select the listed episode before downloading. Seed counts and quality are reported by the source and can change.</p>
+                <p className="mb-4 text-xs text-white/70">Choose Stream to play here or open a magnet in your torrent client. For multi-file releases, select the listed episode before downloading. Seed counts and quality are reported by the source and can change.</p>
                 <Results items={data.items} />
             </> : (
                 <p role="status" className="py-10 text-center text-sm text-white/75">

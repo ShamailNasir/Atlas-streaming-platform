@@ -191,6 +191,8 @@ const Details = () => {
     const location = useLocation();
     const queryParams = new URLSearchParams(location.search);
     const mediaTypeParam = queryParams.get('type');
+    const requestedSeason = Number(queryParams.get('season'));
+    const requestedEpisode = Number(queryParams.get('episode'));
 
     const [movie, setMovie] = useState(null);
     const [recommendations, setRecommendations] = useState([]);
@@ -226,7 +228,10 @@ const Details = () => {
             .then(({ data }) => {
                 if (controller.signal.aborted) return;
                 const first = data.seasons?.find(season => season.season_number > 0) || data.seasons?.[0];
-                setActiveSeason(first?.season_number ?? 1);
+                const target = data.seasons?.find(s => requestedSeason > 0 && s.season_number === requestedSeason) || first;
+                setActiveSeason(target?.season_number ?? 1);
+                if (Number.isInteger(requestedEpisode) && requestedEpisode > 0 && requestedEpisode <= target?.episode_count)
+                    setActiveEpisode(requestedEpisode);
                 setMovie(data);
                 setRecommendations(data.recommendations?.results || []);
                 setRecSource(data.ranked ? 'Atlas recommendations' : data.source);
@@ -234,7 +239,7 @@ const Details = () => {
             .catch(() => {})
             .finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
-    }, [id, mediaTypeParam]);
+    }, [id, mediaTypeParam, requestedSeason, requestedEpisode]);
 
     useEffect(() => {
         if (!movie || loading || location.hash !== '#watch-options') return;
@@ -404,6 +409,17 @@ const Details = () => {
                 </div>
 
                 {/* STREAM PLAYER */}
+                {isTv && seasonData?.episodes?.length > 0 && (
+                    <div className="mb-4 flex flex-wrap gap-2 items-center text-sm">
+                        <label htmlFor="episode-jump" className="text-white/75">Jump to episode</label>
+                        <select id="episode-jump" className="max-w-full rounded-lg border border-white/20 bg-zinc-900 p-2 text-white"
+                            value={activeEpisode} onChange={e => handleEpisodeSelect(activeSeason, Number(e.target.value), false)}>
+                            {seasonData.episodes.map(ep => <option key={ep.episode_number} value={ep.episode_number}>
+                                {ep.episode_number} · {ep.name}
+                            </option>)}
+                        </select>
+                    </div>
+                )}
                 <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} seasonData={seasonData} />
 
                 {/* SEASON / EPISODE PICKER (TV only) */}

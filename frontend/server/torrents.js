@@ -107,6 +107,7 @@ function parseStream(stream, request) {
     const id = hash.toLowerCase();
     return {
         hash: id,
+        fileIdx: Number.isInteger(stream.fileIdx) && stream.fileIdx >= 0 && stream.fileIdx <= 65535 ? stream.fileIdx : null,
         title: display,
         quality: quality(labels),
         seeds: seeds === undefined ? null : Number(seeds),

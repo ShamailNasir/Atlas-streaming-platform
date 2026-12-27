@@ -9,6 +9,7 @@ export default defineConfig({
             const routes = new Map([
                 ['/api/catalog', (await import('./api/catalog.js')).default],
                 ['/api/torrents', (await import('./api/torrents.js')).default],
+                ['/api/donghua', (await import('./api/donghua.js')).default],
                 ['/api/sources', (await import('./api/sources.js')).default],
             ]);
             server.middlewares.use(async (req, res, next) => {

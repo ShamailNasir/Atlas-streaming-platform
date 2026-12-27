@@ -18,7 +18,8 @@
         "pg": "^8.23.1",
         "react": "^18.2.0",
         "react-dom": "^18.2.0",
-        "react-router-dom": "^6.18.0"
+        "react-router-dom": "^6.18.0",
+        "webtorrent": "3.0.21"
     },
     "devDependencies": {
         "@electric-sql/pglite": "^0.6.4",

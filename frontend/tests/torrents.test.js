@@ -6,7 +6,7 @@ const movie = { type: 'movie', imdbId: 'tt1234567' };
 const tv = { type: 'tv', imdbId: 'tt7654321', season: 2, episode: 3 };
 const hash = 'abcdef0123456789abcd'.repeat(2);
 const entry = {
-    infoHash: hash.toUpperCase(),
+    fileIdx: 4, infoHash: hash.toUpperCase(),
     name: 'Torrentio\n4K HDR',
     title: 'Sample & Co. S02E03 x265\n👤 13 💾 1.5 GB ⚙️ TestSource\n🇬🇧 / 🇯🇵',
     behaviorHints: { filename: 'sample/Sample.S02E03.mkv' },
@@ -25,7 +25,7 @@ test('series metadata uses an exact episode path and clean magnet fields', async
     assert.ok(options.signal instanceof AbortSignal);
     assert.deepEqual(providers, [{ name: 'Torrentio', count: 1, status: 'ok' }]);
     assert.deepEqual(items, [{
-        hash, title: 'Sample & Co. S02E03 x265', quality: '4K', codec: 'HEVC',
+        hash, fileIdx: 4, title: 'Sample & Co. S02E03 x265', quality: '4K', codec: 'HEVC',
         filename: 'Sample.S02E03.mkv', language: 'English / Japanese', source: 'Torrentio · TestSource',
         sizeBytes: 1.5 * 1024 ** 3, seeds: 13,
         magnet: 'magnet:?xt=urn:btih:' + hash + '&dn=Sample%20%26%20Co.%20S02E03%20x265',
