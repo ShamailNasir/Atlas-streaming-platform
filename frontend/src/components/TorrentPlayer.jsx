@@ -8,6 +8,7 @@ export default function TorrentPlayer({ item, close }) {
     const [mode, setMode] = useState('');
     const [error, setError] = useState('');
     const [stats, setStats] = useState('');
+    const [notice, setNotice] = useState('');
     const video = useRef(null);
     const panel = useRef(null);
     const desktop = desktopUrl(item);
@@ -15,22 +16,42 @@ export default function TorrentPlayer({ item, close }) {
     useEffect(() => {
         if (!mode) return;
         const player = video.current;
-        let client, interval, ended = false;
+        const local = mode === 'auto' || mode === 'desktop';
+        let client, interval, ended = false, playing = false;
         function fail(message) {
             if (ended) return;
+            ended = true;
+            if (mode === 'auto' && !playing) {
+                setNotice(message + ' Trying WebRTC peers instead.');
+                setMode('browser');
+                return;
+            }
             setError(message);
             setMode('');
         }
-        const timer = setTimeout(() => fail(mode === 'browser'
-            ? 'No playable WebRTC stream after 45 seconds. Try Stremio Service or a different release.'
-            : 'No response from Stremio Service. Check that it is running and local access is permitted.'), 45000);
-        player.onplaying = () => clearTimeout(timer);
-        player.onerror = () => fail(mode === 'desktop'
-            ? 'Check Stremio Service and local network access, or try an H.264 MP4 release.'
+        const timer = setTimeout(() => fail(local
+            ? 'Stremio did not start playback. Check local network permission and seed availability.'
+            : 'No playable WebRTC stream. Try Stremio Service or a different release.'), 45000);
+        player.oncanplay = () => {
+            if (!player.paused) return;
+            clearTimeout(timer);
+            setNotice('Ready. Press play to start video.');
+        };
+        player.onplaying = () => {
+            playing = true;
+            clearTimeout(timer);
+            setNotice('');
+            if (local) setStats('Stremio Service · standard torrent peers');
+        };
+        player.onerror = () => fail(local
+            ? 'Stremio could not play this file. Check local access and codec support.'
             : 'The browser could not play this file. Try an H.264 MP4 or another release.');
-        if (mode === 'desktop') {
+        if (local) {
+            setStats('Connecting to Stremio Service on this device…');
+            player.onloadedmetadata = () => setStats('Stremio Service · buffering video…');
             player.src = desktop;
         } else {
+            setStats('Looking for WebRTC peers…');
             browserClient().then(instance => {
                 if (ended) return instance.destroy();
                 client = instance;
@@ -42,10 +63,20 @@ export default function TorrentPlayer({ item, close }) {
                     if (ended) return;
                     const file = selectFile(ready.files, item);
                     if (!file) return fail('Could not identify the requested video in this release.');
-                    file.streamTo(player);
+                    try {
+                        file.streamTo(player);
+                    } catch {
+                        fail('Could not open the video stream. Try another release.');
+                    }
                 });
+                let emptySeconds = 0;
                 interval = setInterval(() => {
-                    if (!ended) setStats(torrent.numPeers + ' WebRTC peers · ' +
+                    if (ended) return;
+                    if (!playing && !player.readyState && !torrent.numPeers && !torrent.downloaded) {
+                        emptySeconds++;
+                        if (emptySeconds >= 18) return fail('No WebRTC peers connected. Standard seeders need Stremio Service. You can retry or choose another release.');
+                    } else emptySeconds = 0;
+                    setStats(torrent.numPeers + ' WebRTC peers · ' +
                         (torrent.downloadSpeed / 1048576).toFixed(2) + ' MiB/s');
                 }, 1000);
             }).catch(() => fail('Browser streaming failed to initialize. Try Stremio Service.'));
@@ -54,7 +85,7 @@ export default function TorrentPlayer({ item, close }) {
             ended = true;
             clearInterval(interval);
             clearTimeout(timer);
-            player.onerror = player.onplaying = null;
+            player.onerror = player.onplaying = player.oncanplay = player.onloadedmetadata = null;
             player.pause();
             player.removeAttribute('src');
             player.load();
@@ -62,26 +93,37 @@ export default function TorrentPlayer({ item, close }) {
         };
     }, [item, mode]);
 
+    function start(next) {
+        setError('');
+        setNotice('');
+        setStats('');
+        setMode(next);
+    }
+
     return <div ref={panel} className="mb-5 rounded-xl border border-white/15 bg-white/5 p-4">
         <div className="flex items-center gap-3">
             <strong className="flex-1 min-w-0 break-all text-sm">{item.filename || item.title}</strong>
             <button type="button" className={button} onClick={close}>Close</button>
         </div>
         {mode ? <>
-            <video aria-label={item.title} className="my-3 w-full aspect-video max-h-[65vh] bg-black" ref={video} controls playsInline autoPlay />
-            <VideoTools video={video} />
+            {notice && <p role="status" className="mt-3 text-sm text-amber-200">{notice}</p>}
+            <video key={mode} aria-label={item.title} className="my-3 w-full aspect-video max-h-[65vh] bg-black" ref={video} controls playsInline autoPlay />
+            <VideoTools key={'tools-' + mode} video={video} />
             <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm">{mode === 'browser' ? stats || 'Looking for peers…' : 'Stremio Service'}</span>
+                <span className="text-sm">{stats}</span>
+                {desktop && mode === 'browser' && <button className={button} onClick={() => start('desktop')}>Try Stremio Service</button>}
+                {mode !== 'browser' && <button className={button} onClick={() => start('browser')}>Try WebRTC</button>}
                 <button className={button} onClick={() => setMode('')}>Stop player</button>
             </div>
         </> : <>
             {error && <p role="alert" className="my-3 text-sm text-amber-200">{error}</p>}
             <p className="my-3 text-sm text-white/80">Starting a torrent shares your IP with peers, may upload pieces and uses temporary storage. Only stream files you have permission to access.</p>
             <div className="flex flex-wrap gap-3">
-                {desktop && <button className={button} onClick={() => { setError(''); setMode('desktop'); }}>Play with Stremio Service</button>}
-                <button className={button} onClick={() => { setError(''); setStats(''); setMode('browser'); }}>Play in browser</button>
+                <button className="rounded-lg bg-sky-300 px-4 py-2 text-sm font-semibold text-black hover:bg-sky-200" onClick={() => start(desktop ? 'auto' : 'browser')}>Play in browser</button>
+                {desktop && <button className={button} onClick={() => start('desktop')}>Stremio only</button>}
+                {desktop && <button className={button} onClick={() => start('browser')}>WebRTC only</button>}
             </div>
-            <p className="mt-3 text-xs text-white/70">For standard peers, run <a className="underline" href="https://www.stremio.com/download-service" target="_blank" rel="noreferrer">Stremio Service</a> on this computer. Browser mode needs WebRTC peers. The listed seed count includes peers your browser may not reach. H.264 MP4 has the widest compatibility.</p>
+            <p className="mt-3 text-xs text-white/70">{desktop ? 'Play in browser tries Stremio on this device first, then WebRTC if startup fails. Allow local network access when prompted. ' : 'This release has no exact file index. Only WebRTC can select it here. '}For standard peers, run <a className="underline" href="https://www.stremio.com/download-service" target="_blank" rel="noreferrer">Stremio Service</a> on this computer. Only WebRTC peers work without it. Some MKV audio tracks and video codecs require a desktop player.</p>
         </>}
     </div>;
 }
