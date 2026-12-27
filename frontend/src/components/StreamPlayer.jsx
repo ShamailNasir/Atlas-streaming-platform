@@ -84,7 +84,13 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
     const stage = useRef(null);
     const panel = useRef(null);
     const cinemaButton = useRef(null);
-    const list = sources.filter(externalPlayer);
+    const [hideLow, setHideLow] = useState(() => {
+        try { return localStorage.getItem('atlas.hideLow') === 'true'; } catch { return false; }
+    });
+    const available = sources.filter(externalPlayer);
+    const low = source => source.quality ? ['SD', '720p'].includes(source.quality) :
+        source.height < 1080 && source.width < 1920 && source.benchmark !== 'Other source';
+    const list = available.filter(source => !hideLow || !low(source) || source.id === selection?.id);
     const active = list.find(item => item.id === selection?.id);
     const preferred = list.filter(item => item.rating === 'works' ||
         (item.rating !== 'failed' && item.status !== 'failed'));
@@ -224,6 +230,14 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
                         <div className="mt-6">
                             <div className="mb-3 flex flex-wrap items-center gap-3">
                                 <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">Sources</h3>
+                                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-white/80">
+                                    <input type="checkbox" checked={hideLow} className="h-4 w-4 accent-sky-400"
+                                        onChange={e => {
+                                            setHideLow(e.target.checked);
+                                            try { localStorage.setItem('atlas.hideLow', String(e.target.checked)); } catch { /* Session only */ }
+                                        }} />
+                                    Hide lower resolutions
+                                </label>
                                 {loading && <span role="status" className="inline-flex items-center gap-2 text-xs text-white/60">
                                     <Loader2 size={13} className="animate-spin" /> Checking
                                 </span>}
@@ -251,7 +265,8 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
                                 })}
                             </ol>
                             <p className="mt-3 text-xs leading-relaxed text-white/60">
-                                Samples show resolution and estimated startup for a short test in this category. Quality and availability vary. Ratings are saved on this device.
+                                Tested sizes are from this title or episode. Samples are from another title in the category.
+                                Times estimate startup. The filter keeps 1920-wide films, 1080-line video, unmeasured sources and the current player.
                             </p>
                         </div>
                     )}

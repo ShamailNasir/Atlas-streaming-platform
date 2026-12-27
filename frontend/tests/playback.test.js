@@ -37,3 +37,17 @@ test('invalid torrent requests fail before upstream fetch', async () => {
         assert.equal(res.code,400);
     }
 });
+
+test('title observations outrank other sources and failed pins are excluded', () => {
+    const rows = rankedSources({id:962571,media_type:'movie'},1,1,{},[],'quality');
+    assert.equal(rows[0].id,'milkyway');
+    assert.equal(rows[0].height,1080);
+    assert.ok(rows[0].benchmark.startsWith('Tested '));
+    assert.ok(!rows.some(row => ['star','moon','venus'].includes(row.id)));
+    assert.ok(rows.some(row => row.id === 'auto'));
+    const untested = rankedSources({id:999999,media_type:'movie'},1,1);
+    assert.ok(untested.every(row => !row.observed));
+    const korean = rankedSources({id:293670,media_type:'movie'},1,1,{},[],'quality');
+    assert.equal(korean[0].height,800);
+    assert.ok(!korean[0].benchmark.includes('1080'));
+});

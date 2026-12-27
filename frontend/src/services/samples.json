@@ -35,25 +35,28 @@
       "milkyway": [1280, 544, 8]
     },
     "tv/127532/1/1": {
-      "star": [1920, 1080, 4],
-      "milkyway": [1920, 1080, 3],
+      "star": [1920, 1080, 5],
+      "milkyway": [1920, 1080, 5],
       "nova": [1280, 720, 8],
-      "castle": [1280, 720, 5]
+      "castle": [1280, 720, 5],
+      "moon": null
     },
     "tv/215720/1/1": {
       "star": [1920, 1080, 6],
-      "milkyway": [1920, 1080, 6],
+      "milkyway": [1920, 1080, 3],
       "castle": [1280, 720, 4],
-      "jupiter": [1280, 720, 4]
+      "jupiter": [1280, 720, 4],
+      "moon": null
     },
     "tv/1399/1/1": {
-      "star": [1280, 720, 9],
+      "star": [1280, 720, 11],
       "milkyway": [1280, 720, 10],
-      "castle": [1280, 720, 3]
+      "castle": [1280, 720, 3],
+      "moon": null
     },
     "movies/157336": {
-      "moon": [2587, 1080, 4],
-      "star": [1920, 1080, 8],
+      "moon": [2587, 1080, 6],
+      "star": [1920, 1080, 13],
       "milkyway": [1920, 1080, 6],
       "venus": [2587, 1080, 5],
       "castle": [1280, 720, 5]
@@ -63,9 +66,10 @@
     },
     "tv/31911/1/1": {
       "castle": [1280, 720, 2],
-      "star": [854, 480, 8],
-      "milkyway": [854, 480, 7],
-      "nova": [720, 540, 6]
+      "star": [854, 480, 7],
+      "milkyway": [854, 480, 5],
+      "nova": [720, 540, 6],
+      "moon": null
     },
     "tv/93405/1/1": {
       "castle": [1280, 720, 3],
@@ -75,11 +79,11 @@
     },
     "movies/27205": {
       "castle": [1280, 536, 3],
-      "star": [1920, 800, 8],
+      "star": [1920, 800, 9],
       "milkyway": [1920, 800, 8],
       "jupiter": [1282, 534, 6],
-      "moon": [1920, 1080, 6],
-      "venus": [1920, 1080, 5],
+      "moon": [1920, 1080, 9],
+      "venus": [1920, 1080, 7],
       "flystream": [1920, 1080, 8]
     },
     "tv/1399/2/2": {
@@ -87,25 +91,190 @@
       "star": [1280, 720, 10],
       "milkyway": [1280, 720, 8]
     },
-    "tv/95396/1/1": {
-      "castle": [1280, 720, 3],
-      "star": [1918, 802, 6],
-      "milkyway": [1280, 720, 8]
+    "movies/693134": {
+      "star": [1920, 804, 12],
+      "moon": [1920, 1080, 4],
+      "venus": [1920, 1080, 3]
+    },
+    "movies/550": {
+      "venus": [1920, 1080, 6],
+      "moon": [1920, 1080, 7],
+      "star": [1920, 800, 12]
+    },
+    "movies/962571": {
+      "moon": null,
+      "venus": null,
+      "star": null,
+      "milkyway": [1440, 1080, 5],
+      "flystream": null
+    },
+    "movies/538858": {
+      "moon": null,
+      "star": [1920, 815, 6],
+      "venus": null,
+      "flystream": null,
+      "milkyway": [1920, 815, 5]
+    },
+    "movies/191714": {
+      "moon": null,
+      "venus": null,
+      "star": null,
+      "flystream": null,
+      "milkyway": null,
+      "jupiter": [1694, 720, 5],
+      "moonflix": null
+    },
+    "movies/927547": {
+      "moon": null,
+      "venus": null,
+      "star": null,
+      "milkyway": [1800, 1080, 6],
+      "flystream": null
+    },
+    "movies/522039": {
+      "moon": null,
+      "venus": null,
+      "star": null,
+      "flystream": null,
+      "milkyway": [1792, 1072, 6]
+    },
+    "movies/220289": {
+      "moon": null,
+      "venus": null,
+      "milkyway": [854, 480, 7],
+      "flystream": null,
+      "star": [854, 480, 2],
+      "jupiter": null,
+      "moonflix": null
+    },
+    "movies/60243": {
+      "moon": null,
+      "venus": null,
+      "milkyway": [854, 480, 6],
+      "flystream": null,
+      "star": [854, 480, 3],
+      "jupiter": [1330, 720, 3],
+      "moonflix": null
+    },
+    "movies/10494": {
+      "moon": null,
+      "venus": null,
+      "star": [1920, 1040, 8],
+      "flystream": null,
+      "milkyway": [1920, 1040, 9]
+    },
+    "movies/293670": {
+      "moon": null,
+      "venus": null,
+      "star": null,
+      "flystream": null,
+      "milkyway": [1920, 800, 9],
+      "jupiter": null,
+      "moonflix": null,
+      "castle": [1280, 720, 6],
+      "mars": null
+    },
+    "movies/13363": {
+      "moon": null,
+      "venus": null,
+      "star": [1920, 1080, 10],
+      "milkyway": [1920, 1080, 5],
+      "flystream": null
+    },
+    "movies/965150": {
+      "moon": null,
+      "venus": null,
+      "star": [1920, 1036, 10],
+      "flystream": null,
+      "milkyway": [1920, 1036, 6]
+    },
+    "movies/11423": {
+      "moon": null,
+      "venus": null,
+      "star": [1920, 1024, 13],
+      "milkyway": [1920, 1024, 9],
+      "flystream": null
+    },
+    "movies/666277": {
+      "moon": null,
+      "star": [1920, 1036, 6],
+      "venus": null
+    },
+    "movies/559907": {
+      "moon": null,
+      "venus": null,
+      "star": [1920, 1024, 8]
+    },
+    "movies/508965": {
+      "moon": null,
+      "venus": null,
+      "star": [1920, 1040, 6]
+    },
+    "movies/155": {
+      "moon": [1920, 1080, 6],
+      "venus": [1920, 1080, 6],
+      "star": [1920, 800, 10]
+    },
+    "movies/603": {
+      "moon": [1920, 1080, 6],
+      "venus": [1920, 1080, 5],
+      "star": [1920, 800, 12]
+    },
+    "movies/438631": {
+      "moon": [1920, 1080, 3],
+      "venus": [1920, 1080, 3],
+      "star": [1920, 800, 9]
+    },
+    "tv/1429/1/1": {
+      "star": [854, 480, 5],
+      "milkyway": [854, 480, 2],
+      "moon": null
+    },
+    "tv/85937/1/1": {
+      "star": [1280, 720, 5],
+      "milkyway": [1280, 720, 5],
+      "moon": null
+    },
+    "tv/93405/1/2": {
+      "star": [1920, 960, 6],
+      "milkyway": [1920, 960, 4],
+      "moon": null
+    },
+    "tv/223911/1/172": {
+      "star": null,
+      "milkyway": null,
+      "moon": null
+    },
+    "tv/124003/1/172": {
+      "star": null,
+      "milkyway": null,
+      "moon": null
     },
     "tv/94997/1/1": {
-      "castle": [1280, 720, 3],
-      "star": [1920, 960, 12],
-      "milkyway": [1280, 720, 8]
+      "star": [1920, 960, 8],
+      "milkyway": [1920, 960, 6],
+      "moon": null
+    },
+    "tv/95396/1/1": {
+      "star": [1918, 802, 5],
+      "milkyway": [1918, 802, 3],
+      "moon": null
     },
     "tv/66732/1/1": {
-      "castle": [1280, 720, 3],
-      "star": [854, 427, 4],
-      "milkyway": [1280, 720, 8]
+      "star": [854, 427, 9],
+      "milkyway": [854, 427, 9],
+      "moon": null
+    }
+  },
+  "hardsubs": {
+    "tv/223911/1/172": {
+      "sub-MEGA": [1920, 816, 14]
     },
-    "movies/693134": {
-      "star": [1920, 804, 9],
-      "moon": [1920, 1080, 3],
-      "venus": [1920, 1080, 4]
+    "tv/124003/1/172": {
+      "sub-MEGA": [1920, 818, 14]
+    },
+    "tv/223911/1/171": {
+      "sub-MEGA": [1920, 816, 12]
     }
   }
 }

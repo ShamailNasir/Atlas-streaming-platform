@@ -31,15 +31,24 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
     if (!/^[1-9]\d*$/.test(movie.id) || (tv && (!/^\d+$/.test(season) || !/^[1-9]\d*$/.test(episode)))) return [];
     const path = (tv ? ['tv', movie.id, season, episode].join('/') : 'movies/' + movie.id);
     const base = 'https://embed.vidsrc.pk/' + path;
-    const sources = Object.entries(samples.exact[path] || samples[group]).map(([id, [width, height, seconds]]) => ({
-        id, name: names[id], url: base + '?p=' + id, pixels: width * height, seconds,
-        benchmark: 'Sample ' + width + '×' + height + ' · ~' + seconds + 's',
-    }));
+    const exact = samples.exact[path];
+    // Prefer a title-specific observation. Keep other untested choices as fallbacks
+    // without copying their category benchmark onto this title.
+    const sources = [];
+    for (const [id, sample] of Object.entries({ ...samples[group], ...exact })) {
+        if (sample === null && ratings?.[id]?.rating !== 'works') continue;
+        const observed = Boolean(exact?.[id]);
+        const [width, height, seconds] = sample || [0, 0, 30];
+        const benchmark = (observed ? 'Tested ' : 'Sample ') + width + '\u00d7' + height + ' \u00b7 ~' + seconds + 's';
+        sources.push({ id, name: names[id], url: base + '?p=' + id, observed,
+            width, height, pixels: width * height, seconds, benchmark: exact && !observed ? 'Other source' : benchmark });
+    }
     for (const source of extras) {
-        const measured = path === 'tv/223911/1/172' && source.id === 'sub-MEGA';
-        sources.push({ ...source, pixels: measured ? 1920 * 816 : 0,
-            seconds: measured ? 12 : undefined,
-            benchmark: measured ? 'EN hardsub \u00b7 1920\u00d7816' : source.benchmark });
+        const result = samples.hardsubs?.[path]?.[source.id];
+        const [width, height, seconds] = result || [];
+        sources.push({ ...source, observed: Boolean(result), width, height,
+            pixels: width * height || 0, seconds,
+            benchmark: result ? 'Tested ' + width + '\u00d7' + height + ' \u00b7 ~' + seconds + 's' : source.benchmark });
     }
     sources.push({ id: 'auto', name: 'Auto', url: base, benchmark: 'Automatic fallback' });
     if (!tv && /^[\w-]{11}$/.test(movie.fullFilm || '')) {
@@ -53,8 +62,9 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
         const seconds = source.seconds || 30;
         const score = order === 'recommended' && source.id.startsWith('sub-') ? (source.id === 'sub-MEGA' ? 18 : 15) : order === 'speed' ? -seconds : order === 'quality' ? pixels / 100000 :
             (source.id === 'auto' && !quality ? 1 : Math.sqrt(pixels) / 100 - seconds * 0.72);
-        const weight = rating === 'failed' ? -200 : failed ? -100 :
-            rating === 'works' && order === 'recommended' ? 100 : 0;
+        const weight = rating === 'failed' ? -500 : failed ? -350 :
+            rating === 'works' && order === 'recommended' ? 200 :
+            source.observed || rating === 'works' ? 100 : 0;
         return { ...source, rating, quality, status: failed ? 'failed' : 'unknown', score: weight + score };
     }).sort((a, b) => b.score - a.score || (a.seconds || 30) - (b.seconds || 30));
 }

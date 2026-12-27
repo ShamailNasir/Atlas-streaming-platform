@@ -24,6 +24,11 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
   Renegade Immortal (223911). Compare the runtime against the selected episode.
   Include only advancing long-form video. Record width, height and approximate
   seconds to first frame (elapsed time less playback time). Retry failures once.
+- Use the exact path under samples.json for a measured title or episode.
+  A null value removes a pinned source that failed the test. A three-value
+  array records decoded width, height and estimated startup seconds. Keep
+  category examples separate from measurements of the selected title.
+  The hardsubs section uses the same format with the corresponding provider ID.
 - /api/torrents resolves TMDB external IDs and fetches Torrentio metadata on demand.
   An empty list and a provider outage have separate UI states. Magnets can
   reference whole packs. The viewer selects files in their own client.

@@ -60,10 +60,10 @@ export default async function handler(req, res) {
         }
         const path = series.get(slug).paths.get(Number(episode));
         let sources = path ? embeds(await page(path)) : [];
-        // The original EP88 upload was removed. The EP172 Dailymotion cut is incomplete.
+        // The original EP88 upload was removed. Dailymotion EP171 and EP172 ran several minutes short.
         if (id === '223911') {
             if (episode === '88') sources = sources.filter(s => s.id !== 'sub-MEGA');
-            if (episode === '172') sources = sources.filter(s => s.id !== 'sub-Dailymotion');
+            if (['171', '172'].includes(episode)) sources = sources.filter(s => s.id !== 'sub-Dailymotion');
         }
         res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
         return res.status(200).json({ sources });
