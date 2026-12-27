@@ -8,7 +8,7 @@ const normalize = (item, type) => ({
 });
 const cards = (result, type) => result.results.filter(item => !item.adult).map(item => normalize(item, type));
 
-async function tmdb(path, params = {}) {
+async function tmdb(path, params = {}, timeout = 6500) {
     const token = process.env.TMDB_API_KEY?.trim();
     if (!token) throw new Error('No catalog credential');
     const url = new URL('https://api.themoviedb.org/3/' + path);
@@ -18,9 +18,46 @@ async function tmdb(path, params = {}) {
     for (const [name, value] of Object.entries(params)) {
         if (value) url.searchParams.set(name, value);
     }
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(6500) });
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeout) });
     if (!response.ok) throw new Error('Catalog request failed');
     return response.json();
+}
+
+export function selectPreviews(videos, originalLanguage) {
+    const seen = new Set();
+    const priority = v => (v.type === 'Trailer' ? 16 : 0) + (v.official ? 8 : 0) +
+        (v.iso_639_1 === 'en' ? 4 : v.iso_639_1 === originalLanguage ? 2 : 0);
+    return videos.filter(v => v.site === 'YouTube' && /^[\w-]{11}$/.test(v.key) &&
+        ['Trailer', 'Teaser'].includes(v.type))
+        .sort((a, b) => priority(b) - priority(a) || b.size - a.size ||
+            String(b.published_at).localeCompare(String(a.published_at)))
+        .filter(v => {
+            if (seen.has(v.key)) return false;
+            seen.add(v.key);
+            return true;
+        })
+        .slice(0, 4)
+        .map(({ key, type, iso_639_1 }) => ({ key, type, language: iso_639_1 }));
+}
+
+// oEmbed catches removed and non-embeddable videos. Playback can still vary by region.
+export async function checkPreviews(items, request = fetch) {
+    const checked = await Promise.all(items.map(async item => {
+        const url = new URL('https://www.youtube.com/oembed');
+        url.searchParams.set('url', 'https://www.youtube.com/watch?v=' + item.key);
+        url.searchParams.set('format', 'json');
+        try {
+            const result = await request(url, { signal: AbortSignal.timeout(2200) });
+            if ([400, 401, 403, 404, 410].includes(result.status)) return null;
+            if (result.ok && (await result.json()).type === 'video') return { item, confirmed: true };
+        } catch {
+            // A failed metadata request alone does not establish that the player is broken.
+        }
+        return { item, confirmed: false };
+    }));
+    const candidates = checked.filter(Boolean);
+    const confirmed = candidates.filter(entry => entry.confirmed);
+    return (confirmed.length ? confirmed : candidates).map(entry => entry.item);
 }
 
 async function live(action, type, q) {
@@ -48,16 +85,35 @@ async function live(action, type, q) {
         });
         return { results: cards(result, type), total_results: result.total_results, total_pages: result.total_pages };
     }
-    if (action === 'season') return tmdb('tv/' + q.id + '/season/' + q.season);
-    const data = await tmdb(type + '/' + q.id, { append_to_response: 'credits,videos,recommendations,watch/providers' });
+    if (action === 'season') {
+        const season = await tmdb('tv/' + q.id + '/season/' + q.season, { append_to_response: 'watch/providers' });
+        return {
+            season_number: season.season_number,
+            episodes: season.episodes.map(({ guest_stars, crew, ...episode }) => episode),
+            providers: season['watch/providers']?.results || {},
+        };
+    }
+    const data = await tmdb(type + '/' + q.id, {
+        append_to_response: 'credits,videos,recommendations,watch/providers',
+    });
     const providers = data['watch/providers']?.results || {};
-    const trailer = data.videos?.results?.filter(v => v.site === 'YouTube' && v.type === 'Trailer' && /^[\w-]{11}$/.test(v.key))
-        .sort((a,b) => Number(b.official) - Number(a.official) || b.size - a.size)[0];
+    let previews = selectPreviews(data.videos?.results || [], data.original_language);
+    if (!previews.some(item => item.type === 'Trailer')) {
+        try {
+            const videos = await tmdb(type + '/' + q.id + '/videos', {
+                include_video_language: [...new Set(['en', data.original_language, 'de','es','fr','ja','ko','pt','null'])].join(','),
+            }, 2800);
+            previews = selectPreviews([...(data.videos?.results || []), ...videos.results], data.original_language);
+        } catch {
+            // Optional previews must not make an otherwise live title fail.
+        }
+    }
+    previews = await checkPreviews(previews);
     return {
         ...normalize(data, type), 'watch/providers': undefined, videos: undefined,
         credits: { cast: data.credits?.cast?.slice(0, 12) || [] },
         recommendations: { results: cards(data.recommendations || { results: [] }, type) },
-        providers, trailer: trailer?.key,
+        providers, previews, trailer: previews.find(item => item.type === 'Trailer')?.key,
     };
 }
 

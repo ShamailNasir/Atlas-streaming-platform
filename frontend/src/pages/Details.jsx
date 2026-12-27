@@ -76,8 +76,10 @@ const EpisodeCard = ({ ep, isActive, onClick }) => {
 };
 
 /* ───────────────────── Season / Episode Picker ───────────────────── */
-const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, activeEpisode }) => {
-    const [selectedSeason, setSelectedSeason] = useState(activeSeason || 1);
+const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, activeEpisode, onSeasonLoaded }) => {
+    const selectedSeason = activeSeason;
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const [episodes, setEpisodes] = useState([]);
     const [loadingEps, setLoadingEps] = useState(false);
     const seasonRef = useRef(null);
@@ -89,25 +91,23 @@ const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, a
     }
 
     useEffect(() => {
-        const fetchEpisodes = async () => {
-            setLoadingEps(true);
-            try {
-                const res = await api.get(endpoints.tvSeason(tmdbId, selectedSeason));
-                setEpisodes(res.data.episodes || []);
-            } catch (err) {
-                console.error('Failed to fetch season', err);
-                setEpisodes([]);
-            } finally {
-                setLoadingEps(false);
-            }
-        };
-        if (tmdbId && selectedSeason >= 0) {
-            fetchEpisodes();
-        }
-    }, [tmdbId, selectedSeason]);
+        const controller = new AbortController();
+        setLoadingEps(true);
+        setFailed(false);
+        setEpisodes([]);
+        api.get(endpoints.tvSeason(tmdbId, selectedSeason), { signal: controller.signal })
+            .then(({ data }) => {
+                if (controller.signal.aborted) return;
+                setEpisodes(data.episodes || []);
+                onSeasonLoaded(data);
+            })
+            .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+            .finally(() => { if (!controller.signal.aborted) setLoadingEps(false); });
+        return () => controller.abort();
+    }, [tmdbId, selectedSeason, attempt, onSeasonLoaded]);
 
     const handleSeasonClick = (num) => {
-        setSelectedSeason(num);
+        if (num !== selectedSeason) onEpisodeSelect(num, 1, false);
     };
 
     const handleEpisodeClick = (ep) => {
@@ -163,7 +163,10 @@ const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, a
                             onClick={() => handleEpisodeClick(ep)}
                         />
                     ))}
-                    {episodes.length === 0 && (
+                    {failed && <button className="py-6 underline" onClick={() => setAttempt(n => n + 1)}>
+                        Couldn�t load this season. Try again
+                    </button>}
+                    {!failed && episodes.length === 0 && (
                         <p className="text-sm text-center py-8" style={{ color: 'var(--text-secondary)' }}>No episodes found for this season.</p>
                     )}
                 </div>
@@ -188,6 +191,7 @@ const Details = () => {
     // TV Episode state
     const [activeSeason, setActiveSeason] = useState(1);
     const [activeEpisode, setActiveEpisode] = useState(1);
+    const [seasonData, setSeasonData] = useState(null);
 
     const rowRef = useRef(null);
 
@@ -204,11 +208,14 @@ const Details = () => {
         const controller = new AbortController();
         setLoading(true);
         setMovie(null);
+        setSeasonData(null);
         setRecommendations([]);
         setActiveSeason(1);
         setActiveEpisode(1);
         api.get(endpoints.details(id, mediaTypeParam, getWeights()), { signal: controller.signal })
             .then(({ data }) => {
+                const first = data.seasons?.find(season => season.season_number > 0) || data.seasons?.[0];
+                setActiveSeason(first?.season_number ?? 1);
                 setMovie(data);
                 setRecommendations(data.recommendations?.results || []);
                 setRecSource(data.ranked ? 'Atlas recommendations' : data.source);
@@ -257,11 +264,11 @@ const Details = () => {
         }
     };
 
-    const handleEpisodeSelect = (season, episode) => {
+    const handleEpisodeSelect = (season, episode, scroll = true) => {
+        if (season !== activeSeason) setSeasonData(null);
         setActiveSeason(season);
         setActiveEpisode(episode);
-        // Scroll to player
-        document.getElementById('watch-options')?.scrollIntoView({ behavior: 'smooth' });
+        if (scroll) document.getElementById('watch-options')?.scrollIntoView({ behavior: 'smooth' });
     };
 
     if (loading) return (
@@ -386,7 +393,7 @@ const Details = () => {
                 )}
 
                 {/* STREAM PLAYER */}
-                <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} />
+                <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} seasonData={seasonData} />
 
                 {/* SEASON / EPISODE PICKER (TV only) */}
                 {isTv && movie.seasons && movie.seasons.length > 0 && (
@@ -395,6 +402,7 @@ const Details = () => {
                         tmdbId={movie.id}
                         seasons={movie.seasons}
                         onEpisodeSelect={handleEpisodeSelect}
+                        onSeasonLoaded={setSeasonData}
                         activeSeason={activeSeason}
                         activeEpisode={activeEpisode}
                     />

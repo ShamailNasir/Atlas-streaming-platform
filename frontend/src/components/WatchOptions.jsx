@@ -2,14 +2,23 @@ import React, { useState } from 'react';
 
 const modes = { flatrate: 'Subscription', free: 'Free', ads: 'With ads', rent: 'Rent', buy: 'Buy' };
 
-export default function WatchOptions({ movie, season, episode }) {
+export default function WatchOptions({ movie, season, episode, seasonData }) {
     const [country, setCountry] = useState(() => localStorage.getItem('atlas_region') ||
         new Intl.Locale(navigator.language).region || 'US');
     const regions = new Intl.DisplayNames(['en'], { type: 'region' });
-    const offers = movie.providers?.[country];
-    const countries = [...new Set([country, 'PK', 'US', 'GB', 'IN', ...Object.keys(movie.providers || {})])]
+    const seasonReady = seasonData?.season_number === season;
+    const providers = seasonReady ? seasonData.providers : movie.providers;
+    const offers = providers?.[country];
+    const episodeTitle = seasonReady && seasonData.episodes.find(item => item.episode_number === episode)?.name;
+    const countries = [...new Set([country, 'PK', 'US', 'GB', 'IN', ...Object.keys(providers || {})])]
         .filter(code => /^[A-Z]{2}$/.test(code)).sort((a,b) => regions.of(a).localeCompare(regions.of(b)));
-    const video = movie.fullFilm || movie.trailer;
+    const [previewIndex, setPreviewIndex] = useState(0);
+    const previews = movie.previews || [];
+    const preview = previews[previewIndex];
+    const video = movie.fullFilm || preview?.key || movie.trailer;
+    const languages = new Intl.DisplayNames(['en'], { type: 'language' });
+    const label = item => item.type + (/^[a-z]{2}$/.test(item.language) ? ' � ' + languages.of(item.language) : '');
+    const videoTitle = movie.fullFilm ? 'Full film' : preview ? label(preview) : 'Trailer';
     const tv = movie.media_type === 'tv';
     const link = 'https://www.themoviedb.org/' + (tv ? 'tv/' : 'movie/') + movie.id + '/watch?locale=' + country;
     const groups = Object.keys(modes).filter(key => offers?.[key]?.length);
@@ -37,14 +46,21 @@ export default function WatchOptions({ movie, season, episode }) {
                 <p className="mt-4 text-xs text-gray-400">Availability by JustWatch. HD quality depends on the provider, plan and device.</p>
             </div>}
             {video && <>
-                {!movie.fullFilm && <h3 className="font-semibold mb-3">Trailer</h3>}
-                <iframe title={movie.title + (movie.fullFilm ? ' full film' : ' trailer')} loading="lazy"
+                {!movie.fullFilm && <div className="flex flex-wrap items-center gap-4 justify-between mb-3">
+                    <h3 className="font-semibold">{videoTitle}</h3>
+                    {previews.length > 1 && <select aria-label="Choose another preview" value={previewIndex}
+                        className="rounded-lg bg-neutral-900 px-3 py-2 border border-white/20 text-sm"
+                        onChange={event => setPreviewIndex(Number(event.target.value))}>
+                        {previews.map((item, i) => <option value={i} key={item.key}>{i + 1}. {label(item)}</option>)}
+                    </select>}
+                </div>}
+                <iframe key={video} title={movie.title + ' ' + videoTitle} loading="lazy"
                     src={'https://www.youtube-nocookie.com/embed/' + video + '?rel=0'}
                     referrerPolicy="strict-origin-when-cross-origin" allowFullScreen
                     allow="encrypted-media; picture-in-picture; fullscreen"
                     className="aspect-video w-full rounded-2xl bg-black" />
                 <a className="inline-block py-4 underline underline-offset-4" target="_blank" rel="noopener noreferrer"
-                    href={'https://www.youtube.com/watch?v=' + video}>Open {movie.fullFilm ? 'full film' : 'trailer'} on YouTube ↗</a>
+                    href={'https://www.youtube.com/watch?v=' + video}>Open {movie.fullFilm ? 'full film' : 'preview'} on YouTube ↗</a>
             </>}
             <p className="text-xs text-gray-400">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         </section>

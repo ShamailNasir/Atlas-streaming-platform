@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import handler from '../api/catalog.js';
+import handler, { selectPreviews, checkPreviews } from '../api/catalog.js';
 import films from '../server/films.json' with { type: 'json' };
 
 async function request(query, body = {}) {
@@ -43,6 +43,30 @@ test('live catalog contract', { skip: !process.env.TMDB_API_KEY }, async () => {
     assert.ok(results[3].providers.US.link);
     assert.ok(results[3].trailer);
     assert.ok(results[4].seasons.length);
+    assert.equal(results[5].season_number, 1);
+    assert.ok(results[5].providers.US.link);
     assert.ok(results[5].episodes.length);
     assert.ok(results[6].genres.length && results[7].results.length);
+});
+
+test('previews prioritize official trailers and filter invalid links and repeats', () => {
+    const first = { type: 'Trailer', site: 'YouTube', key: 'abcdefghijk', official: true, iso_639_1: 'en', size: 1080 };
+    const choices = selectPreviews([
+        { ...first, key: 'invalid/link' },
+        { ...first, key: '01234567890', iso_639_1: 'de' },
+        { ...first, key: 'abcdefghijz', type: 'Teaser' },
+        first, first,
+    ], 'de');
+    assert.deepEqual(choices.map(p => p.key), ['abcdefghijk', '01234567890', 'abcdefghijz']);
+});
+
+test('blocked previews are replaced by a working alternative', async () => {
+    const items = ['blocked', 'missing', 'ok'].map(key => ({ key }));
+    const mock = async url => {
+        const key = new URL(url.searchParams.get('url')).searchParams.get('v');
+        if (key === 'ok') return Response.json({ type: 'video' });
+        return new Response(null, { status: key === 'blocked' ? 403 : 404 });
+    };
+    assert.deepEqual(await checkPreviews(items, mock), [items[2]]);
+    assert.deepEqual(await checkPreviews(items.slice(0, 2), mock), []);
 });
