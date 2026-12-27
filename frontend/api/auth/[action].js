@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { readFileSync } from 'node:fs';
 import { handleAuth } from '../../server/auth.js';
 
 let pool;
@@ -7,7 +8,10 @@ function database() {
     if (!pool) {
         pool = new pg.Pool({
             connectionString: process.env.DATABASE_URL,
-            ssl: { rejectUnauthorized: true },
+            ssl: {
+                rejectUnauthorized: true,
+                ca: readFileSync(new URL('../../server/supabase-ca.crt', import.meta.url), 'utf8'),
+            },
             max: 3,
             connectionTimeoutMillis: 5000,
             idleTimeoutMillis: 10000,
