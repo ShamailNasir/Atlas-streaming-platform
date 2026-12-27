@@ -164,7 +164,7 @@ const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, a
                         />
                     ))}
                     {failed && <button className="py-6 underline" onClick={() => setAttempt(n => n + 1)}>
-                        Couldn’t load this season. Try again
+                        Couldnâ€™t load this season. Try again
                     </button>}
                     {!failed && episodes.length === 0 && (
                         <p className="text-sm text-center py-8" style={{ color: 'var(--text-secondary)' }}>No episodes found for this season.</p>

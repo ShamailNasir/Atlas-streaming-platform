@@ -177,7 +177,7 @@ const Home = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/30 to-transparent" />
                         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="absolute bottom-20 left-8 md:left-16 max-w-2xl px-4">
                             <div className="flex items-center gap-2 mb-4 tracking-wider text-xs font-bold uppercase" style={{ color: 'var(--accent-1)' }}>
-                                <FlameIcon className="w-4 h-4" /> {data.source === 'Atlas snapshot' ? 'Atlas picks · Offline catalog' : mediaType === 'tv' ? 'Trending series' : 'Trending this week'}
+                                <FlameIcon className="w-4 h-4" /> {data.source === 'Atlas snapshot' ? 'Atlas picks Â· Offline catalog' : mediaType === 'tv' ? 'Trending series' : 'Trending this week'}
                             </div>
                             <h1 className="text-5xl md:text-7xl font-black text-white mb-4 leading-none tracking-tight">{heroTitle}</h1>
                             {hero_section.vote_average > 0 && (

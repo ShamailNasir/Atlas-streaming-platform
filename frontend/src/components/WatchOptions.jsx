@@ -17,7 +17,7 @@ export default function WatchOptions({ movie, season, episode, seasonData }) {
     const preview = previews[previewIndex];
     const video = movie.fullFilm || preview?.key || movie.trailer;
     const languages = new Intl.DisplayNames(['en'], { type: 'language' });
-    const label = item => item.type + (/^[a-z]{2}$/.test(item.language) ? ' � ' + languages.of(item.language) : '');
+    const label = item => item.type + (/^[a-z]{2}$/.test(item.language) ? ' · ' + languages.of(item.language) : '');
     const videoTitle = movie.fullFilm ? 'Full film' : preview ? label(preview) : 'Trailer';
     const tv = movie.media_type === 'tv';
     const link = 'https://www.themoviedb.org/' + (tv ? 'tv/' : 'movie/') + movie.id + '/watch?locale=' + country;
@@ -32,7 +32,11 @@ export default function WatchOptions({ movie, season, episode, seasonData }) {
                 </select>}
             </div>
             {!movie.fullFilm && <div className="rounded-2xl border border-white/10 bg-white/5 p-6 mb-6">
-                {tv && <p className="text-sm mb-4">Season {season} · Episode {episode} · Availability is listed for the series.</p>}
+                {tv && <p className="text-sm mb-4">Season {season} &middot; Episode {episode}{episodeTitle && ' · ' + episodeTitle}
+                    <span className="block text-xs text-gray-400 mt-2">
+                        {seasonReady ? 'Listings for this season' : 'Series listings'} &middot; Individual episodes may vary.
+                    </span>
+                </p>}
                 {groups.length ? groups.map(key => (
                     <div className="flex flex-wrap items-center gap-3 mb-4" key={key}>
                         <span className="text-sm text-gray-300 w-28">{modes[key]}</span>
