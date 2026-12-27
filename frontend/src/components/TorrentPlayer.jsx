@@ -1,3 +1,4 @@
+import VideoTools from './VideoTools';
 import React, { useState, useEffect, useRef } from 'react';
 import { browserClient, desktopUrl, selectFile } from '../services/swarm';
 
@@ -10,7 +11,7 @@ export default function TorrentPlayer({ item, close }) {
     const video = useRef(null);
     const panel = useRef(null);
     const desktop = desktopUrl(item);
-    useEffect(() => { panel.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, []);
+    useEffect(() => { panel.current.scrollIntoView({ behavior: 'auto', block: 'center' }); }, []);
     useEffect(() => {
         if (!mode) return;
         const player = video.current;
@@ -67,7 +68,8 @@ export default function TorrentPlayer({ item, close }) {
             <button type="button" className={button} onClick={close}>Close</button>
         </div>
         {mode ? <>
-            <video className="my-3 w-full aspect-video max-h-[65vh] bg-black" ref={video} controls playsInline autoPlay />
+            <video aria-label={item.title} className="my-3 w-full aspect-video max-h-[65vh] bg-black" ref={video} controls playsInline autoPlay />
+            <VideoTools video={video} />
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm">{mode === 'browser' ? stats || 'Looking for peers…' : 'Stremio Service'}</span>
                 <button className={button} onClick={() => setMode('')}>Stop player</button>
