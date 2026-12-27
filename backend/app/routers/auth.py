@@ -17,7 +17,16 @@ from app.database import get_db
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 # ── Configuration ──
-JWT_SECRET = "atlas_jwt_secret_key_2026_semester_project"
+import os
+import secrets
+from dotenv import load_dotenv
+
+load_dotenv()
+JWT_SECRET = os.getenv("JWT_SECRET")
+if not JWT_SECRET:
+    if os.getenv("DATABASE_URL") or os.getenv("ATLAS_PRODUCTION"):
+        raise RuntimeError("Set JWT_SECRET before starting production authentication")
+    JWT_SECRET = secrets.token_urlsafe(48)
 JWT_ALGORITHM = "HS256"
 JWT_EXPIRATION_HOURS = 72  # Token valid for 3 days
 
@@ -96,7 +105,7 @@ async def register(request: RegisterRequest):
     db = await get_db()
     try:
         # Check if email already exists
-        cursor = await db.execute("SELECT id FROM users WHERE email = ?", (request.email.lower(),))
+        cursor = await db.execute("SELECT id FROM users WHERE email = ?", (request.email.strip().lower(),))
         existing = await cursor.fetchone()
         if existing:
             raise HTTPException(status_code=409, detail="Email already registered")
@@ -108,19 +117,19 @@ async def register(request: RegisterRequest):
         user_id = str(uuid.uuid4())
         await db.execute(
             "INSERT INTO users (id, username, email, password_hash) VALUES (?, ?, ?, ?)",
-            (user_id, request.username, request.email.lower(), password_hash)
+            (user_id, request.username, request.email.strip().lower(), password_hash)
         )
         await db.commit()
         
         # Generate token
-        token = create_token(user_id, request.email.lower())
+        token = create_token(user_id, request.email.strip().lower())
         
         return {
             "token": token,
             "user": {
                 "id": user_id,
                 "username": request.username,
-                "email": request.email.lower(),
+                "email": request.email.strip().lower(),
                 "avatar_url": "",
                 "preferences": {}
             }
@@ -133,7 +142,7 @@ async def login(request: LoginRequest):
     """Authenticate a user and return a JWT token."""
     db = await get_db()
     try:
-        cursor = await db.execute("SELECT * FROM users WHERE email = ?", (request.email.lower(),))
+        cursor = await db.execute("SELECT * FROM users WHERE email = ?", (request.email.strip().lower(),))
         user = await cursor.fetchone()
         
         if not user:

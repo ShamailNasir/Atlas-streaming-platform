@@ -95,10 +95,12 @@ const Home = () => {
                 media_type: mediaType,
                 refresh: isRefresh
             });
+            if (!Array.isArray(response.data?.carousels)) throw new Error('Catalog unavailable');
+            setError(null);
             setData(response.data);
         } catch (err) {
             console.error("Failed to fetch home data", err);
-            setError("Failed to load content. Please check if the backend is running.");
+            setError("The catalog is temporarily unavailable.");
         } finally {
             setInitialLoading(false);
             setSwitching(false);
@@ -130,7 +132,18 @@ const Home = () => {
     const gridClass = GRID_CLASS_MAP[gridCols] || GRID_CLASS_MAP[5];
     const gridGap = gridCols >= 8 ? 'gap-2' : gridCols >= 6 ? 'gap-3' : 'gap-5';
 
-    if (error) return (<div className="h-screen flex items-center justify-center text-red-400"><p className="border border-red-500/20 bg-red-500/10 px-6 py-4 rounded-lg">{error}</p></div>);
+    if (error) return (
+        <div className="min-h-screen flex flex-col gap-5 items-center justify-center px-6 text-center">
+            <h1 className="text-2xl font-semibold">{error}</h1>
+            <p className="text-gray-400">You’re signed in. Your library and profile are still available.</p>
+            <div className="flex gap-4">
+                <Link className="rounded-full bg-white text-black px-5 py-3" to="/library">Open library</Link>
+                <button className="rounded-full border border-white/30 px-5 py-3" onClick={handleRefresh} disabled={refreshing}>
+                    {refreshing ? 'Checking…' : 'Try again'}
+                </button>
+            </div>
+        </div>
+    );
 
     if (initialLoading) return (<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}><HomeSkeleton /></motion.div>);
 

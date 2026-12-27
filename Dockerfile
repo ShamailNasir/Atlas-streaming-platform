@@ -1,6 +1,7 @@
 FROM python:3.10-slim
 
 WORKDIR /code
+ENV ATLAS_PRODUCTION=1
 
 # Copy requirements file from the backend folder
 COPY backend/requirements.txt /code/requirements.txt

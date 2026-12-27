@@ -87,7 +87,9 @@ const Signup = ({ onAuthSuccess }) => {
             window.dispatchEvent(new Event('libraryUpdated'));
             if (onAuthSuccess) onAuthSuccess(user);
             navigate('/');
-        } catch (err) { setError(err.response?.data?.detail || 'Registration failed.'); }
+        } catch (err) { setError(typeof err.response?.data?.detail === 'string'
+                ? err.response.data.detail
+                : 'Account service unavailable. Please try again shortly.'); }
         finally { setLoading(false); }
     };
 

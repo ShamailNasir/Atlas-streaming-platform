@@ -1,4 +1,4 @@
-import api from './api';
+import { accountApi as api } from './api';
 
 const TOKEN_KEY = 'atlas_auth_token';
 const USER_KEY = 'atlas_auth_user';
@@ -8,8 +8,9 @@ const authService = {
      * Register a new user account.
      */
     async register(username, email, password) {
-        const response = await api.post('/auth/register', { username, email, password });
+        const response = await api.post('/auth/register', { username, email: email.trim(), password });
         const { token, user } = response.data;
+        if (!token || !user?.id) throw new Error('Invalid sign-in response');
         localStorage.setItem(TOKEN_KEY, token);
         localStorage.setItem(USER_KEY, JSON.stringify(user));
         return { token, user };
@@ -19,8 +20,9 @@ const authService = {
      * Login with email and password.
      */
     async login(email, password) {
-        const response = await api.post('/auth/login', { email, password });
+        const response = await api.post('/auth/login', { email: email.trim(), password });
         const { token, user } = response.data;
+        if (!token || !user?.id) throw new Error('Invalid sign-in response');
         localStorage.setItem(TOKEN_KEY, token);
         localStorage.setItem(USER_KEY, JSON.stringify(user));
         return { token, user };
@@ -182,7 +184,7 @@ const authService = {
         if (!token) return false;
         // Basic JWT expiration check (decode payload without verification)
         try {
-            const payload = JSON.parse(atob(token.split('.')[1]));
+            const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
             return payload.exp * 1000 > Date.now();
         } catch {
             return false;

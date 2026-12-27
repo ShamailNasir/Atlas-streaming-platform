@@ -117,7 +117,9 @@ export const AuthForm = ({ onAuthSuccess, onCancel }) => {
             else window.location.href = '/';
             
         } catch (err) {
-            setError(err.response?.data?.detail || `${isLogin ? 'Sign in' : 'Sign up'} failed. Please try again.`);
+            setError(typeof err.response?.data?.detail === 'string'
+                ? err.response.data.detail
+                : 'Account service unavailable. Please try again shortly.');
         } finally { setLoading(false); }
     };
 

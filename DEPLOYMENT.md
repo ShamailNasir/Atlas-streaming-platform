@@ -1,6 +1,31 @@
 # ATLAS — Deployment Guide
 
-This guide explains how to deploy ATLAS to production. ATLAS is split into two components:
+This guide explains how to deploy ATLAS to production. Production account requests go to the Vercel function in `frontend/api/auth`.
+The separate FastAPI host handles catalog, streaming and recommendations.
+
+## Production accounts
+
+- Use `frontend` as the Vercel project root. Configure server-only production secrets
+  `DATABASE_URL` (Supabase transaction pooler URI, port 6543, TLS verified)
+  and `JWT_SECRET` (at least 32 random bytes encoded as hex). Never prefix secrets with VITE_.
+- The database role needs schema usage and SELECT on public.users, INSERT on
+  id, username, email and password_hash, and UPDATE on username, avatar_url,
+  preferences and liked_movie_ids. Restrict RLS policies to this role.
+  Use the existing users table described in backend/app/database.py.
+- Keep `VITE_API_URL` for catalog traffic. Leave `VITE_AUTH_API_URL` unset for
+  same-origin production accounts. Local Vite uses FastAPI by default.
+- Run `node --test tests/auth.test.js` and `npm run build` from frontend.
+  Check `GET /api/auth/health` after deployment. A 503 means check the project
+  status, pooler, schema permissions and server secrets. Resume a paused
+  project before retrying. Rotating the signing key signs all sessions out.
+- Monitor the health endpoint for failures. If the database plan allows
+  inactivity pauses, use an always-on plan when continuous uptime is required.
+- For a separate production FastAPI deployment set `ATLAS_PRODUCTION=1`,
+  `DATABASE_URL` and a separate `JWT_SECRET`. Do not commit local databases.
+
+## Standalone FastAPI setup
+
+ATLAS is split into two components:
 1. **Frontend**: A React Single Page Application (SPA) built with Vite and Tailwind CSS. (Deployed to **Vercel**).
 2. **Backend**: A Python FastAPI service that runs a Hybrid ML Recommendation engine. (Deployed to **Render** or **Railway**).
 

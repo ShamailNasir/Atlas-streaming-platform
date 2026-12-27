@@ -56,14 +56,21 @@ class DatabaseWrapper:
     async def close(self):
         await self.conn.close()
 
+def database_url():
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url and os.getenv("ATLAS_PRODUCTION"):
+        raise RuntimeError("DATABASE_URL is required in production")
+    return url
+
+
 async def init_db():
     """Initialize the database tables if they don't exist."""
-    db_url = os.getenv("DATABASE_URL")
+    db_url = database_url()
     if db_url:
         import asyncpg
         if db_url.startswith("postgres://"):
             db_url = db_url.replace("postgres://", "postgresql://", 1)
-        conn = await asyncpg.connect(db_url)
+        conn = await asyncpg.connect(db_url, timeout=5, command_timeout=8, statement_cache_size=0)
         try:
             await conn.execute("""
                 CREATE TABLE IF NOT EXISTS users (
@@ -99,12 +106,12 @@ async def init_db():
 
 async def get_db():
     """Get an async database connection wrapper."""
-    db_url = os.getenv("DATABASE_URL")
+    db_url = database_url()
     if db_url:
         import asyncpg
         if db_url.startswith("postgres://"):
             db_url = db_url.replace("postgres://", "postgresql://", 1)
-        conn = await asyncpg.connect(db_url)
+        conn = await asyncpg.connect(db_url, timeout=5, command_timeout=8, statement_cache_size=0)
         return DatabaseWrapper(conn, is_postgres=True)
     else:
         db = await aiosqlite.connect(DB_PATH)

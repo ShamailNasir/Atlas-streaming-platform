@@ -27,3 +27,8 @@ Thumbs.db
 
 # Build output
 frontend/dist/
+
+# Local account data
+/backend/*.db*
+.env.*
+!.env.example

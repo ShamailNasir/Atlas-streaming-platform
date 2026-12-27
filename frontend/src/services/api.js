@@ -8,29 +8,34 @@ const api = axios.create({
     },
 });
 
-// ── JWT Interceptor ──
-// Automatically attach the auth token to every outgoing request
-api.interceptors.request.use((config) => {
+// Keep account tokens on the account service, even when the catalog is offline.
+export const accountApi = axios.create({
+    baseURL: import.meta.env.VITE_AUTH_API_URL || (import.meta.env.PROD ? '/api' : api.defaults.baseURL),
+    timeout: 15000,
+});
+
+accountApi.interceptors.request.use((config) => {
     const token = localStorage.getItem('atlas_auth_token');
-    if (token) {
+    if (token && !['/auth/login', '/auth/register'].includes(config.url)) {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
 });
 
-// ── Response Interceptor ──
-// If we get a 401, the token is expired — clear auth state
-api.interceptors.response.use(
-    (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            // Only clear if we actually had a token (avoid clearing during login attempts)
-            const hadToken = localStorage.getItem('atlas_auth_token');
-            if (hadToken && !error.config.url?.includes('/auth/login')) {
-                localStorage.removeItem('atlas_auth_token');
-                localStorage.removeItem('atlas_auth_user');
-                window.location.href = '/login';
-            }
+accountApi.interceptors.response.use(
+    response => {
+        if (!response.data || typeof response.data !== 'object') {
+            return Promise.reject(new Error('Invalid account service response'));
+        }
+        return response;
+    },
+    error => {
+        const token = localStorage.getItem('atlas_auth_token');
+        if (error.response?.status === 401 && token &&
+            error.config?.headers?.Authorization === `Bearer ${token}`) {
+            localStorage.removeItem('atlas_auth_token');
+            localStorage.removeItem('atlas_auth_user');
+            window.location.href = '/login';
         }
         return Promise.reject(error);
     }

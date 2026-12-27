@@ -100,7 +100,9 @@ const Login = ({ onAuthSuccess }) => {
             if (onAuthSuccess) onAuthSuccess(user);
             navigate('/');
         } catch (err) {
-            setError(err.response?.data?.detail || 'Login failed. Please try again.');
+            setError(typeof err.response?.data?.detail === 'string'
+                ? err.response.data.detail
+                : 'Account service unavailable. Please try again shortly.');
         } finally { setLoading(false); }
     };
 

@@ -97,8 +97,7 @@ function App() {
                     // Sync library from server
                     try { await authService.fetchLibraryFromServer(); } catch (e) { /* non-fatal */ }
                 } catch (err) {
-                    // Token invalid — clear it
-                    authService.logout();
+                    // Only an explicit 401 invalidates the session (handled in accountApi).
                     setUser(null);
                 }
             }
