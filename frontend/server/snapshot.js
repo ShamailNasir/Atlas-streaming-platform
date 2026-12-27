@@ -51,7 +51,7 @@ export function snapshot(action, type, q) {
         return { genres: [...new Set(items.flatMap(genreNames))].sort().map(name => ({ id: name, name })) };
     }
     if (action === 'discover') {
-        const hits = items.filter(row => (!q.genre || genreNames(row).includes(q.genre)) &&
+        const hits = items.filter(row => (!q.genre || genreNames(row).includes(({16: 'Animation', 18: 'Drama'})[q.genre] || q.genre)) &&
             (!q.language || row.original_language === q.language) &&
             (!q.year || row.release_date?.startsWith(q.year)) &&
             (!q.keywords || genreNames(row).includes('Animation')) &&

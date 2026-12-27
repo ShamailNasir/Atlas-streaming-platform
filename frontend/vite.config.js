@@ -6,9 +6,14 @@ export default defineConfig({
         name: 'local-atlas-catalog',
         async configureServer(server) {
             process.env.TMDB_API_KEY ||= loadEnv(server.config.mode, '../backend', 'TMDB_').TMDB_API_KEY;
-            const { default: handler } = await import('./api/catalog.js');
+            const routes = new Map([
+                ['/api/catalog', (await import('./api/catalog.js')).default],
+                ['/api/torrents', (await import('./api/torrents.js')).default],
+                ['/api/sources', (await import('./api/sources.js')).default],
+            ]);
             server.middlewares.use(async (req, res, next) => {
-                if (req.url.split('?')[0] !== '/api/catalog') return next();
+                const handler = routes.get(req.url.split('?')[0]);
+                if (!handler) return next();
                 try {
                     let raw = '';
                     for await (const chunk of req) {

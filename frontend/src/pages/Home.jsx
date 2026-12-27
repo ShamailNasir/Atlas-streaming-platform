@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import api, { endpoints } from '../services/api';
 import MovieCard from '../components/MovieCard';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -84,9 +84,13 @@ const Home = () => {
         return saved ? parseInt(saved) : 5;
     });
 
-    const fetchData = useCallback(async (isSwitch = false, isRefresh = false) => {
-        if (isSwitch) setSwitching(true);
-        if (isRefresh) setRefreshing(true);
+    const pendingRequest = useRef(null);
+    const fetchData = useCallback(async (isRefresh = false) => {
+        pendingRequest.current?.abort();
+        const controller = new AbortController();
+        pendingRequest.current = controller;
+        setSwitching(!isRefresh);
+        setRefreshing(isRefresh);
         try {
             const likedMovies = JSON.parse(localStorage.getItem('nova_liked_movies') || '[]');
             const likedIds = likedMovies.filter(m => (m.media_type || 'movie') === mediaType).map(m => m.id);
@@ -96,27 +100,33 @@ const Home = () => {
                 liked_movie_ids: likedIds,
                 media_type: mediaType,
                 refresh: isRefresh
-            });
+            }, { signal: controller.signal });
+            if (controller.signal.aborted) return;
             if (!Array.isArray(response.data?.carousels)) throw new Error('Catalog unavailable');
             setError(null);
             setData(response.data);
         } catch (err) {
+            if (controller.signal.aborted) return;
             console.error("Failed to fetch home data", err);
             setError("The catalog is temporarily unavailable.");
         } finally {
-            setInitialLoading(false);
-            setSwitching(false);
-            setRefreshing(false);
+            if (pendingRequest.current === controller && !controller.signal.aborted) {
+                pendingRequest.current = null;
+                setInitialLoading(false);
+                setSwitching(false);
+                setRefreshing(false);
+            }
         }
     }, [mediaType]);
 
     useEffect(() => {
-        fetchData(data.hero_section !== null);
-    }, [mediaType]);
+        fetchData();
+        return () => pendingRequest.current?.abort();
+    }, [fetchData]);
 
     const handleRefresh = () => {
-        if (refreshing) return;
-        fetchData(false, true);
+        if (refreshing || switching) return;
+        fetchData(true);
     };
 
     const switchViewMode = (mode) => {
@@ -177,7 +187,7 @@ const Home = () => {
                         <div className="absolute inset-0 bg-gradient-to-r from-[var(--bg-primary)] via-[var(--bg-primary)]/30 to-transparent" />
                         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }} className="absolute bottom-20 left-8 md:left-16 max-w-2xl px-4">
                             <div className="flex items-center gap-2 mb-4 tracking-wider text-xs font-bold uppercase" style={{ color: 'var(--accent-1)' }}>
-                                <FlameIcon className="w-4 h-4" /> {data.source === 'Atlas snapshot' ? 'Atlas picks · Offline catalog' : mediaType === 'tv' ? 'Trending series' : 'Trending this week'}
+                                <FlameIcon className="w-4 h-4" /> {data.source === 'Atlas snapshot' ? 'Atlas picks · Offline catalog' : hero_section.media_type === 'tv' ? 'Trending series' : 'Trending this week'}
                             </div>
                             <h1 className="text-5xl md:text-7xl font-black text-white mb-4 leading-none tracking-tight">{heroTitle}</h1>
                             {hero_section.vote_average > 0 && (
@@ -188,13 +198,12 @@ const Home = () => {
                                 </div>
                             )}
                             <p className="text-gray-300 text-lg md:text-xl mb-8 line-clamp-3 leading-relaxed">{hero_section.overview}</p>
-                            {/* Premium Details Button */}
-                            <Link to={`/watch/${hero_section.id}?type=${hero_section.media_type}`} className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl transition-all duration-300 active:scale-95">
+                            <Link to={`/watch/${hero_section.id}?type=${hero_section.media_type}#watch-options`} className="group relative inline-flex items-center gap-3 overflow-hidden rounded-xl transition-all duration-300 active:scale-95">
                                 <span className="absolute inset-0 rounded-xl" style={{ background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))' }} />
                                 <span className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" style={{ background: 'linear-gradient(135deg, var(--accent-2), var(--accent-1))' }} />
                                 <span className="relative flex items-center gap-3 px-8 py-3.5 font-semibold" style={{ color: 'var(--accent-fg)' }}>
                                     <PlayIcon className="w-4 h-4" />
-                                    <span>View watch options</span>
+                                    <span>Watch now</span>
                                 </span>
                             </Link>
                         </motion.div>
@@ -218,7 +227,7 @@ const Home = () => {
                             </button>
                         </div>
                         {/* Refresh */}
-                        <button onClick={handleRefresh} disabled={refreshing} className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold border backdrop-blur-xl shadow-2xl transition-all hover:bg-white/5 active:scale-95 disabled:opacity-50" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }} title="Shuffle catalog">
+                        <button onClick={handleRefresh} disabled={refreshing || switching} className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-bold border backdrop-blur-xl shadow-2xl transition-all hover:bg-white/5 active:scale-95 disabled:opacity-50" style={{ backgroundColor: 'rgba(255,255,255,0.04)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }} title="Shuffle catalog">
                             <RefreshIcon className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
                             <span className="hidden md:inline">{refreshing ? 'Shuffling...' : 'Shuffle'}</span>
                         </button>

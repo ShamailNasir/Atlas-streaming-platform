@@ -3,15 +3,24 @@ import { useParams, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api, { endpoints } from '../services/api';
 import MovieCard from '../components/MovieCard';
-import { ArrowLeft, Plus, Check, ChevronLeft, ChevronRight, Play, Lightbulb, Tv, Film, Calendar, Clock, Star } from 'lucide-react';
+import { ArrowLeft, Plus, Check, ChevronLeft, ChevronRight, Play, Tv, Film, Calendar, Clock, Star } from 'lucide-react';
 
 import WatchOptions from '../components/WatchOptions';
+
+function showPlayer() {
+    const player = document.getElementById('watch-options');
+    if (!player) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    player.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
+    player.querySelector('iframe, button:not([disabled])')?.focus({ preventScroll: true });
+}
 
 const EpisodeCard = ({ ep, isActive, onClick }) => {
     const still = ep.still_path ? `https://image.tmdb.org/t/p/w300${ep.still_path}` : null;
     return (
         <button
             onClick={onClick}
+            aria-pressed={isActive}
             className={`w-full flex gap-4 p-4 rounded-xl text-left transition-all duration-300 group border
                 ${isActive
                     ? 'backdrop-blur-md'
@@ -27,7 +36,7 @@ const EpisodeCard = ({ ep, isActive, onClick }) => {
             }}
         >
             {/* Thumbnail */}
-            <div className="relative flex-shrink-0 w-40 aspect-video rounded-lg overflow-hidden" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <div className="relative flex-shrink-0 w-20 sm:w-40 self-center aspect-video rounded-lg overflow-hidden" style={{ backgroundColor: 'var(--bg-secondary)' }}>
                 {still ? (
                     <img src={still} alt={ep.name} className="w-full h-full object-cover" />
                 ) : (
@@ -129,6 +138,7 @@ const SeasonEpisodePicker = ({ tmdbId, seasons, onEpisodeSelect, activeSeason, a
                         <button
                             key={s.season_number}
                             onClick={() => handleSeasonClick(s.season_number)}
+                            aria-pressed={selectedSeason === s.season_number}
                             className="flex-shrink-0 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-300 border"
                             style={selectedSeason === s.season_number ? {
                                 background: `linear-gradient(135deg, var(--accent-1), var(--accent-2))`,
@@ -214,6 +224,7 @@ const Details = () => {
         setActiveEpisode(1);
         api.get(endpoints.details(id, mediaTypeParam, getWeights()), { signal: controller.signal })
             .then(({ data }) => {
+                if (controller.signal.aborted) return;
                 const first = data.seasons?.find(season => season.season_number > 0) || data.seasons?.[0];
                 setActiveSeason(first?.season_number ?? 1);
                 setMovie(data);
@@ -224,6 +235,19 @@ const Details = () => {
             .finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
     }, [id, mediaTypeParam]);
+
+    useEffect(() => {
+        if (!movie || loading || location.hash !== '#watch-options') return;
+        const request = requestAnimationFrame(showPlayer);
+        return () => cancelAnimationFrame(request);
+    }, [movie, loading, location.hash]);
+
+    useEffect(() => {
+        if (seasonData?.season_number !== activeSeason || !seasonData.episodes?.length) return;
+        if (!seasonData.episodes.some(ep => ep.episode_number === activeEpisode)) {
+            setActiveEpisode(seasonData.episodes[0].episode_number);
+        }
+    }, [seasonData, activeSeason, activeEpisode]);
 
     useEffect(() => {
         const checkLiked = () => {
@@ -268,7 +292,7 @@ const Details = () => {
         if (season !== activeSeason) setSeasonData(null);
         setActiveSeason(season);
         setActiveEpisode(episode);
-        if (scroll) document.getElementById('watch-options')?.scrollIntoView({ behavior: 'smooth' });
+        if (scroll) requestAnimationFrame(showPlayer);
     };
 
     if (loading) return (
@@ -294,7 +318,7 @@ const Details = () => {
     const runtimeStr = movie.runtime ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m` : '';
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative w-screen max-w-[100vw] min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="relative w-[calc(100vw-5rem)] md:w-[calc(100vw-6rem)] min-h-screen text-white font-sans overflow-x-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
             {/* BACKDROP */}
             <div className="fixed inset-0 z-0">
                 <img src={backdropUrl} alt={movie.title} className="w-full h-full object-cover opacity-60" onError={(e) => { e.target.style.display = 'none'; }} />
@@ -303,14 +327,14 @@ const Details = () => {
             </div>
 
             {/* NAVIGATION */}
-            <div className="absolute top-8 left-32 z-50">
+            <div className="absolute top-8 left-4 sm:left-10 lg:left-24 z-50">
                 <Link to="/" className="text-white/60 hover:text-white uppercase tracking-[0.2em] text-xs font-bold transition-all hover:tracking-[0.3em] flex items-center gap-2">
                     <ArrowLeft className="w-4 h-4" /> Back to Home
                 </Link>
             </div>
 
             {/* SCROLLABLE CONTENT */}
-            <div className="relative z-10 flex flex-col pt-[15vh] px-10 md:px-32 pb-24 max-w-[100vw]">
+            <div className="relative z-10 flex flex-col pt-[max(6rem,12vh)] px-4 sm:px-10 lg:px-24 pb-24">
 
                 {/* TITLE & META */}
                 <div className="max-w-4xl mb-12">
@@ -328,11 +352,11 @@ const Details = () => {
                         </div>
                     )}
 
-                    <h1 className="text-6xl md:text-8xl font-thin tracking-tighter text-white drop-shadow-2xl leading-none mb-4">
+                    <h1 className="text-4xl sm:text-6xl lg:text-8xl break-words font-thin tracking-tighter text-white drop-shadow-2xl leading-none mb-4">
                         {movie.title}
                     </h1>
 
-                    <div className="flex flex-wrap items-center gap-4 text-sm uppercase tracking-widest text-gray-300 font-medium h-8">
+                    <div className="flex flex-wrap items-center gap-4 text-sm uppercase tracking-widest text-gray-300 font-medium min-h-8">
                         <span className="text-green-400 font-bold">{movie.vote_average?.toFixed(1)} Rating</span>
                         <span className="text-gray-600">|</span>
                         <span>{releaseYear}</span>
@@ -352,7 +376,16 @@ const Details = () => {
                         ))}
                     </div>
 
-                    <div className="flex items-center gap-6 mb-10">
+                    <div className="flex flex-wrap items-center gap-3 mb-8">
+                        <button
+                            type="button"
+                            onClick={showPlayer}
+                            aria-controls="watch-options"
+                            className="h-14 px-8 rounded-full flex items-center gap-3 uppercase tracking-widest text-sm font-bold bg-white text-black transition-colors hover:bg-gray-200 focus-visible:outline-offset-4"
+                        >
+                            <Play size={18} fill="currentColor" />
+                            {isTv ? `Play S${activeSeason} E${activeEpisode}` : 'Play'}
+                        </button>
                         <button
                             onClick={toggleLike}
                             className={`h-14 px-8 rounded-full border flex items-center gap-3 transition-all uppercase tracking-widest text-sm font-bold backdrop-blur-md shadow-lg ${liked
@@ -369,6 +402,22 @@ const Details = () => {
                         {movie.overview}
                     </p>
                 </div>
+
+                {/* STREAM PLAYER */}
+                <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} seasonData={seasonData} />
+
+                {/* SEASON / EPISODE PICKER (TV only) */}
+                {isTv && movie.seasons && movie.seasons.length > 0 && (
+                    <SeasonEpisodePicker
+                        key={movie.id}
+                        tmdbId={movie.id}
+                        seasons={movie.seasons}
+                        onEpisodeSelect={handleEpisodeSelect}
+                        onSeasonLoaded={setSeasonData}
+                        activeSeason={activeSeason}
+                        activeEpisode={activeEpisode}
+                    />
+                )}
 
                 {/* CAST */}
                 {movie.credits?.cast?.length > 0 && (
@@ -390,22 +439,6 @@ const Details = () => {
                             ))}
                         </div>
                     </div>
-                )}
-
-                {/* STREAM PLAYER */}
-                <WatchOptions key={movie.media_type + movie.id} movie={movie} season={activeSeason} episode={activeEpisode} seasonData={seasonData} />
-
-                {/* SEASON / EPISODE PICKER (TV only) */}
-                {isTv && movie.seasons && movie.seasons.length > 0 && (
-                    <SeasonEpisodePicker
-                        key={movie.id}
-                        tmdbId={movie.id}
-                        seasons={movie.seasons}
-                        onEpisodeSelect={handleEpisodeSelect}
-                        onSeasonLoaded={setSeasonData}
-                        activeSeason={activeSeason}
-                        activeEpisode={activeEpisode}
-                    />
                 )}
 
                 {/* RECOMMENDATIONS */}

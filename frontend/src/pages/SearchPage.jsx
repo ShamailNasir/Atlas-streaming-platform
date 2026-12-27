@@ -24,33 +24,35 @@ const SearchPage = () => {
     const [movies, setMovies] = useState([]);
     const [series, setSeries] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [debouncedQuery, setDebouncedQuery] = useState(query);
+    const [failed, setFailed] = useState(false);
+    const [retry, setRetry] = useState(0);
+    const term = query.trim();
 
     useEffect(() => {
-        const handler = setTimeout(() => { setDebouncedQuery(query); }, 500);
-        return () => clearTimeout(handler);
-    }, [query]);
+        setFailed(false);
+        setLoading(Boolean(term));
+        setMovies([]);
+        setSeries([]);
+        if (!term) return;
 
-    useEffect(() => {
-        const doSearch = async () => {
-            if (!debouncedQuery.trim()) {
-                setMovies([]);
-                setSeries([]);
-                return;
-            }
-            setLoading(true);
+        const controller = new AbortController();
+        const handler = setTimeout(async () => {
             try {
-                const response = await api.get(endpoints.search, { params: { q: debouncedQuery } });
-                setMovies(response.data.movies || response.data.results || []);
-                setSeries(response.data.series || []);
-            } catch (error) {
-                console.error("Search failed", error);
+                const { data } = await api.get(endpoints.search, { params: { q: term }, signal: controller.signal });
+                if (controller.signal.aborted) return;
+                setMovies(data.movies || data.results || []);
+                setSeries(data.series || []);
+            } catch {
+                if (!controller.signal.aborted) setFailed(true);
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
+        }, 350);
+        return () => {
+            clearTimeout(handler);
+            controller.abort();
         };
-        doSearch();
-    }, [debouncedQuery]);
+    }, [term, retry]);
 
     const hasResults = movies.length > 0 || series.length > 0;
 
@@ -73,7 +75,9 @@ const SearchPage = () => {
                         backgroundColor: 'var(--bg-secondary)',
                         borderColor: 'var(--border-subtle)',
                     }}
-                    placeholder="Search for movies, series, or genres..."
+                    placeholder="Search movies, series, anime and K-dramas..."
+                    aria-label="Search titles"
+                    maxLength={150}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     autoFocus
@@ -84,10 +88,15 @@ const SearchPage = () => {
                 <div className="flex justify-center mt-20">
                     <div className="w-10 h-10 rounded-full border-2 border-t-transparent animate-spin" style={{ borderColor: 'var(--accent-1)', borderTopColor: 'transparent' }}></div>
                 </div>
+            ) : failed ? (
+                <div className="text-center mt-20" role="alert">
+                    <p>Search is temporarily unavailable.</p>
+                    <button className="mt-3 underline" onClick={() => setRetry(n => n + 1)}>Try again</button>
+                </div>
             ) : hasResults ? (
                 <AnimatePresence mode="wait">
                     <motion.div
-                        key={debouncedQuery}
+                        key={term}
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
@@ -132,9 +141,9 @@ const SearchPage = () => {
                     </motion.div>
                 </AnimatePresence>
             ) : (
-                debouncedQuery && (
+                term && (
                     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center mt-20">
-                        <p className="text-lg" style={{ color: 'var(--text-secondary)' }}>No results found for "{debouncedQuery}".</p>
+                        <p className="text-lg" style={{ color: 'var(--text-secondary)' }}>No results found for "{term}".</p>
                         <p className="text-sm mt-2 text-gray-600">Try "Inception", "Breaking Bad", or "Avengers".</p>
                     </motion.div>
                 )

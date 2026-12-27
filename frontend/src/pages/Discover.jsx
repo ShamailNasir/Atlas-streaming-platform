@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import api, { endpoints } from '../services/api';
 import MovieCard from '../components/MovieCard';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -51,16 +51,24 @@ const LANGUAGE_OPTIONS = [
 const currentYear = new Date().getFullYear();
 const YEAR_OPTIONS = Array.from({ length: 30 }, (_, i) => currentYear - i);
 const DISCOVER_GRID_KEY = 'atlas_discover_grid';
+const CATEGORIES = {
+    movie: { mediaType: 'movie', language: 'en', genre: null, votes: 300 },
+    tv: { mediaType: 'tv', language: 'en', genre: null, votes: 300 },
+    anime: { mediaType: 'tv', language: 'ja', genre: '16', votes: 50 },
+    kdrama: { mediaType: 'tv', language: 'ko', genre: '18', votes: 50 },
+};
 
 const Discover = () => {
-    const [mediaType, setMediaType] = useState('movie');
+    const [activeTab, setActiveTab] = useState('movie');
+    const category = CATEGORIES[activeTab];
+    const { mediaType } = category;
     const [sortBy, setSortBy] = useState('popularity.desc');
-    const [selectedGenre, setSelectedGenre] = useState(null);
+    const [selectedGenre, setSelectedGenre] = useState(category.genre);
     const [ratingMin, setRatingMin] = useState(null);
     const [ratingMax, setRatingMax] = useState(null);
     const [selectedYear, setSelectedYear] = useState(null);
-    const [voteCountMin, setVoteCountMin] = useState(300);
-    const [language, setLanguage] = useState('en');
+    const [voteCountMin, setVoteCountMin] = useState(category.votes);
+    const [language, setLanguage] = useState(category.language);
     const [page, setPage] = useState(1);
     const [results, setResults] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
@@ -68,44 +76,52 @@ const Discover = () => {
     const [loading, setLoading] = useState(true);
     const [genres, setGenres] = useState([]);
     const [showFilters, setShowFilters] = useState(true);
-    const [activeTab, setActiveTab] = useState('movie'); // Explicit tab state
+    const [failed, setFailed] = useState(false);
+    const [retry, setRetry] = useState(0);
     const [gridCols, setGridCols] = useState(() => {
         const saved = localStorage.getItem(DISCOVER_GRID_KEY);
         return saved ? parseInt(saved) : 6;
     });
 
     useEffect(() => {
-        const fetchGenres = async () => {
-            try {
-                const res = await api.get(endpoints.genres, { params: { media_type: mediaType } });
-                setGenres(res.data.genres || []);
-            } catch (err) { console.error('Failed to fetch genres', err); }
-        };
-        fetchGenres();
-        setSelectedGenre(null);
+        const controller = new AbortController();
+        setGenres([]);
+        api.get(endpoints.genres, { params: { media_type: mediaType }, signal: controller.signal })
+            .then(({ data }) => { if (!controller.signal.aborted) setGenres(data.genres || []); })
+            .catch(err => { if (!controller.signal.aborted) console.error('Failed to fetch genres', err); });
+        return () => controller.abort();
     }, [mediaType]);
 
-    const fetchContent = useCallback(async () => {
+    useEffect(() => {
+        const controller = new AbortController();
         setLoading(true);
-        try {
-            const params = { media_type: mediaType, sort_by: sortBy, page };
-            if (selectedGenre) params.genre = selectedGenre;
-            if (ratingMin !== null) params.rating_min = ratingMin;
-            if (ratingMax !== null) params.rating_max = ratingMax;
-            if (selectedYear) params.year = selectedYear;
-            if (voteCountMin > 0) params.vote_count_min = voteCountMin;
-            if (language) params.language = language;
-            if (activeTab === 'anime') params.keywords = '210024'; // TMDB Anime keyword
+        setFailed(false);
+        const params = { media_type: mediaType, sort_by: sortBy, page };
+        if (selectedGenre) params.genre = selectedGenre;
+        if (ratingMin !== null) params.rating_min = ratingMin;
+        if (ratingMax !== null) params.rating_max = ratingMax;
+        if (selectedYear) params.year = selectedYear;
+        if (voteCountMin > 0) params.vote_count_min = voteCountMin;
+        if (language) params.language = language;
+        if (activeTab === 'anime') params.keywords = '210024';
 
-            const res = await api.get(endpoints.discover, { params });
-            setResults(res.data.results || []);
-            setTotalPages(Math.min(res.data.total_pages || 1, 500));
-            setTotalResults(res.data.total_results || 0);
-        } catch (err) { console.error('Discover fetch failed', err); setResults([]); }
-        finally { setLoading(false); }
-    }, [mediaType, sortBy, page, selectedGenre, ratingMin, ratingMax, selectedYear, voteCountMin, language, activeTab]);
-
-    useEffect(() => { fetchContent(); }, [fetchContent]);
+        api.get(endpoints.discover, { params, signal: controller.signal })
+            .then(({ data }) => {
+                if (controller.signal.aborted) return;
+                setResults(data.results || []);
+                setTotalPages(Math.min(data.total_pages || 1, 500));
+                setTotalResults(data.total_results || 0);
+            })
+            .catch(() => {
+                if (controller.signal.aborted) return;
+                setFailed(true);
+                setResults([]);
+                setTotalResults(0);
+                setTotalPages(1);
+            })
+            .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+        return () => controller.abort();
+    }, [mediaType, sortBy, page, selectedGenre, ratingMin, ratingMax, selectedYear, voteCountMin, language, activeTab, retry]);
 
     const updateFilter = (setter) => (val) => { setter(val); setPage(1); };
 
@@ -128,9 +144,24 @@ const Discover = () => {
         return pages;
     };
 
-    const clearFilters = () => { setActiveTab('movie'); setMediaType('movie'); setSortBy('popularity.desc'); setSelectedGenre(null); setRatingMin(null); setRatingMax(null); setSelectedYear(null); setVoteCountMin(300); setLanguage('en'); setPage(1); };
-
-    const hasActiveFilters = selectedGenre || ratingMin !== null || selectedYear || sortBy !== 'popularity.desc' || voteCountMin !== 300 || language !== 'en';
+    const selectCategory = tab => {
+        const preset = CATEGORIES[tab];
+        setActiveTab(tab);
+        setSelectedGenre(preset.genre);
+        setLanguage(preset.language);
+        setVoteCountMin(preset.votes);
+        if (preset.mediaType === 'tv' && sortBy === 'revenue.desc') setSortBy('popularity.desc');
+        setPage(1);
+    };
+    const clearFilters = () => {
+        selectCategory(activeTab);
+        setSortBy('popularity.desc');
+        setRatingMin(null);
+        setRatingMax(null);
+        setSelectedYear(null);
+    };
+    const hasActiveFilters = selectedGenre !== category.genre || ratingMin !== null || selectedYear ||
+        sortBy !== 'popularity.desc' || voteCountMin !== category.votes || language !== category.language;
 
     const selectStyle = { backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' };
     const chipActive = { background: 'linear-gradient(135deg, var(--accent-1), var(--accent-2))', color: 'var(--accent-fg)', borderColor: 'transparent' };
@@ -165,20 +196,20 @@ const Discover = () => {
                         <div className="rounded-2xl p-5 border space-y-5" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-subtle)' }}>
                             <div className="flex flex-wrap gap-4">
                                 {/* Media Type */}
-                                <div className="flex-shrink-0">
+                                <div className="max-w-full">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Type</label>
-                                    <div className="flex items-center rounded-xl p-1 border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-card)' }}>
-                                        <button onClick={() => { setActiveTab('movie'); setMediaType('movie'); setLanguage('en'); setSelectedGenre(null); setVoteCountMin(300); setPage(1); }} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'movie' ? chipActive : { color: 'var(--text-secondary)' }}><FilmIcon className="w-3.5 h-3.5" /> Movies</button>
-                                        <button onClick={() => { setActiveTab('tv'); setMediaType('tv'); setLanguage('en'); setSelectedGenre(null); setVoteCountMin(300); setPage(1); }} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'tv' ? chipActive : { color: 'var(--text-secondary)' }}><TvIcon className="w-3.5 h-3.5" /> Series</button>
-                                        <button onClick={() => { setActiveTab('anime'); setMediaType('tv'); setLanguage('ja'); setSelectedGenre('16'); setVoteCountMin(50); setPage(1); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'anime' ? { background: 'linear-gradient(135deg, #db2777, #7c3aed)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🎌 Anime</button>
-                                        <button onClick={() => { setActiveTab('kdrama'); setMediaType('tv'); setLanguage('ko'); setSelectedGenre(null); setVoteCountMin(50); setPage(1); }} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'kdrama' ? { background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇰🇷 K-Drama</button>
+                                    <div className="flex flex-wrap items-center gap-1 rounded-xl p-1 border" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-card)' }}>
+                                        <button onClick={() => selectCategory('movie')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'movie' ? chipActive : { color: 'var(--text-secondary)' }}><FilmIcon className="w-3.5 h-3.5" /> Movies</button>
+                                        <button onClick={() => selectCategory('tv')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all" style={activeTab === 'tv' ? chipActive : { color: 'var(--text-secondary)' }}><TvIcon className="w-3.5 h-3.5" /> Series</button>
+                                        <button onClick={() => selectCategory('anime')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'anime' ? { background: 'linear-gradient(135deg, #db2777, #7c3aed)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🎌 Anime</button>
+                                        <button onClick={() => selectCategory('kdrama')} className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold tracking-wider transition-all" style={activeTab === 'kdrama' ? { background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', color: '#fff', borderColor: 'transparent' } : { color: 'var(--text-secondary)' }}>🇰🇷 K-Drama</button>
                                     </div>
                                 </div>
                                 {/* Sort */}
                                 <div className="flex-1 min-w-[200px]">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Sort By</label>
                                     <select value={sortBy} onChange={(e) => handleSortChange(e.target.value)} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
-                                        {SORT_OPTIONS.map(opt => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
+                                        {SORT_OPTIONS.filter(opt => mediaType === 'movie' || opt.value !== 'revenue.desc').map(opt => (<option key={opt.value} value={opt.value}>{opt.label}</option>))}
                                     </select>
                                 </div>
                                 {/* Language */}
@@ -200,6 +231,7 @@ const Discover = () => {
                                 <div className="min-w-[110px]">
                                     <label className="text-[10px] uppercase tracking-widest font-bold block mb-2" style={{ color: 'var(--text-secondary)' }}>Min Votes</label>
                                     <select value={voteCountMin} onChange={(e) => updateFilter(setVoteCountMin)(parseInt(e.target.value))} className="w-full px-4 py-2.5 rounded-xl text-sm font-medium border focus:outline-none appearance-none cursor-pointer" style={selectStyle}>
+                                        <option value={0}>Any</option>
                                         {[50, 100, 300, 500, 1000, 5000, 10000].map(v => (<option key={v} value={v}>{v}+</option>))}
                                     </select>
                                 </div>
@@ -233,6 +265,11 @@ const Discover = () => {
                 {loading ? (
                     <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="py-20">
                         <div className={`grid ${gridClass} gap-4`}>{Array.from({ length: 20 }).map((_, i) => (<div key={i} className="rounded-xl animate-pulse" style={{ aspectRatio: '2/3', backgroundColor: 'var(--bg-card)' }} />))}</div>
+                    </motion.div>
+                ) : failed ? (
+                    <motion.div key="failed" className="text-center py-24" role="alert">
+                        <p>Could not load titles.</p>
+                        <button className="mt-3 underline" onClick={() => setRetry(n => n + 1)}>Try again</button>
                     </motion.div>
                 ) : results.length > 0 ? (
                     <motion.div key={`r-${page}-${sortBy}-${selectedGenre}-${language}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}>

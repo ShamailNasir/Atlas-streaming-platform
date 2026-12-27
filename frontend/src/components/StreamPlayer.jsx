@@ -1,0 +1,255 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+    Check, Clapperboard, Loader2, Maximize2, Minimize2, Play, RotateCw,
+    SkipForward, Square, ThumbsDown, ThumbsUp,
+} from 'lucide-react';
+import { playbackEvent } from '../services/playback';
+
+const focus = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300';
+const action = `${focus} inline-flex min-h-[40px] items-center justify-center gap-2 px-3 rounded-lg text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-40 disabled:pointer-events-none`;
+const qualities = ['4K', '1080p', '720p', 'SD'];
+
+function externalPlayer({ url }) {
+    try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' && parsed.origin !== window.location.origin &&
+            !parsed.username && !parsed.password;
+    } catch {
+        return false;
+    }
+}
+
+function sourceInfo(source) {
+    if (source.rating === 'failed') return 'Marked broken';
+    if (source.rating === 'works') return 'Worked for you';
+    if (source.status === 'failed') return 'Provider offline';
+    return source.benchmark || 'Untested';
+}
+
+function EmbeddedPlayer({ id, url, name, title, onPlayback }) {
+    const frame = useRef(null);
+    const lastEvent = useRef(null);
+    const [state, setState] = useState('opening');
+
+    useEffect(() => {
+        if (state !== 'opening') return;
+        const timer = window.setTimeout(() => setState('slow'), 15000);
+        return () => window.clearTimeout(timer);
+    }, [state]);
+
+    useEffect(() => {
+        const origin = new URL(url).origin;
+        function receive(event) {
+            if (!frame.current || event.source !== frame.current.contentWindow || event.origin !== origin) return;
+            const result = playbackEvent(id, event.data);
+            if (!result) return;
+            if (lastEvent.current && (!result.quality || result.quality === lastEvent.current.quality)) return;
+            lastEvent.current = result;
+            setState('playing');
+            onPlayback?.(id, result);
+        }
+        window.addEventListener('message', receive);
+        return () => window.removeEventListener('message', receive);
+    }, [id, url, onPlayback]);
+
+    return <>
+        <iframe
+            ref={frame}
+            title={`${title} on ${name}`}
+            src={url}
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 w-full h-full border-0"
+            onLoad={() => setState(previous => previous === 'playing' ? previous : 'loaded')}
+            onError={() => setState('error')}
+        />
+        {['opening', 'slow', 'error'].includes(state) && (
+            <div role="status" className="pointer-events-none absolute inset-x-0 top-4 flex justify-center px-4">
+                <span className="inline-flex items-center gap-2 rounded-xl bg-black/85 px-4 py-2 text-center text-sm">
+                    {state === 'opening' && <Loader2 size={15} className="animate-spin" />}
+                    {state === 'opening' ? `Opening ${name}…` : state === 'slow'
+                        ? `${name} is taking a while. Try another source below.`
+                        : `Couldn’t load ${name}. Choose another source below.`}
+                </span>
+            </div>
+        )}
+    </>;
+}
+
+function Session({ movie, season, episode, sources = [], loading, onFeedback, onPlayback }) {
+    const [selection, setSelection] = useState(null);
+    const [cinema, setCinema] = useState(false);
+    const stage = useRef(null);
+    const panel = useRef(null);
+    const cinemaButton = useRef(null);
+    const list = sources.filter(externalPlayer);
+    const active = list.find(item => item.id === selection?.id);
+    const preferred = list.filter(item => item.rating === 'works' ||
+        (item.rating !== 'failed' && item.status !== 'failed'));
+    const first = preferred[0] || list[0];
+    const title = movie.title || movie.name;
+    const label = movie.media_type === 'tv' ? `${title} · S${season} E${episode}` : title;
+
+    // Keep a single iframe mounted across source ranking changes and cinema mode.
+    useEffect(() => {
+        if (!cinema) return;
+        const original = document.body.style.overflow;
+        const element = panel.current;
+        // The details page and sidebar create separate stacking contexts. Put the
+        // same element in the browser's top layer, so playback stays mounted.
+        if (element.showPopover) {
+            element.setAttribute('popover', 'manual');
+            element.showPopover();
+        }
+        const escape = event => {
+            if (event.key === 'Escape' && !document.fullscreenElement) setCinema(false);
+        };
+        document.body.style.overflow = 'hidden';
+        document.addEventListener('keydown', escape);
+        cinemaButton.current?.focus({ preventScroll: true });
+        return () => {
+            element.removeAttribute('popover');
+            document.body.style.overflow = original;
+            document.removeEventListener('keydown', escape);
+        };
+    }, [cinema]);
+
+    function choose(source) {
+        if (!source) return;
+        setSelection(previous => ({ id: source.id, attempt: (previous?.attempt || 0) + 1 }));
+        if (!cinema) stage.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function next() {
+        const pos = list.indexOf(active);
+        const remaining = [...list.slice(pos + 1), ...list.slice(0, pos)];
+        choose(remaining.find(item => preferred.includes(item)) || remaining[0]);
+    }
+
+    function rate(value) {
+        onFeedback?.(active.id, active.rating === value ? 'clear' : value);
+    }
+
+    return (
+        <section aria-label={`Watch ${label}`} className="mb-12 scroll-mt-5 w-full min-w-0">
+            <div ref={panel} className={cinema ? 'fixed inset-0 z-[100] m-0 h-full w-full max-h-none max-w-none overflow-y-auto border-0 bg-black px-3 py-4 text-white sm:px-8' : ''}>
+                <div className={`mx-auto w-full ${cinema ? 'max-w-[1680px]' : 'max-w-6xl'}`}>
+                    <header className="flex items-center justify-between gap-2 pb-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <Clapperboard size={19} className="shrink-0 text-white/70" />
+                            <h2 className="truncate text-base font-semibold" title={label}>{label}</h2>
+                        </div>
+                        <button type="button" ref={cinemaButton} className={action + ' shrink-0'}
+                            aria-pressed={cinema} onClick={() => setCinema(value => !value)}>
+                            {cinema ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                            {cinema ? 'Exit cinema' : 'Cinema'}
+                        </button>
+                    </header>
+                    <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#090b10] shadow-2xl">
+                        <div ref={stage} className="relative aspect-video w-full overflow-hidden bg-black"
+                            style={cinema ? { maxHeight: 'calc(100dvh - 10rem)' } : undefined}>
+                            {active ? (
+                                <EmbeddedPlayer key={selection.attempt} id={active.id} url={active.url}
+                                    name={active.name} title={label} onPlayback={onPlayback} />
+                            ) : (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+                                    {movie.backdrop_path && <img alt="" src={`https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`}
+                                        className="absolute inset-0 h-full w-full object-cover opacity-45" />}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/20" />
+                                    {first ? (
+                                        <button type="button" onClick={() => choose(first)}
+                                            className={`${focus} relative flex items-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black shadow-xl transition-transform hover:scale-105`}>
+                                            <Play size={17} fill="currentColor" />
+                                            {preferred.length ? 'Play' : 'Try'} {first.name}
+                                        </button>
+                                    ) : (
+                                        <span role="status" className="relative flex items-center gap-2 text-sm text-center">
+                                            {loading && <Loader2 size={16} className="animate-spin" />}
+                                            {loading ? 'Checking sources…' : 'No playable sources listed for this title.'}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                        {active && (
+                            <div className="flex flex-wrap items-center gap-1 border-t border-white/10 p-2 sm:px-4">
+                                <span aria-live="polite" className="mr-auto px-2 text-sm font-semibold">{active.name}</span>
+                                <button type="button" className={action} disabled={list.length < 2} onClick={next}>
+                                    <SkipForward size={15} /> Next source
+                                </button>
+                                <button type="button" className={action} aria-label={`Reload ${active.name}`}
+                                    title="Reload player" onClick={() => choose(active)}><RotateCw size={15} /></button>
+                                <button type="button" className={action} aria-label="Stop playback" title="Stop playback"
+                                    onClick={() => setSelection(null)}><Square size={14} fill="currentColor" /></button>
+                            </div>
+                        )}
+                    </div>
+                    {active && onFeedback && (
+                        <div className="mt-3 flex flex-wrap items-center gap-1 text-xs">
+                            <span className="mr-2 text-white/70">How is {active.name}?</span>
+                            <button type="button" aria-pressed={active.rating === 'works'} onClick={() => rate('works')}
+                                className={action + ' aria-pressed:bg-emerald-400/15 aria-pressed:text-emerald-300'}>
+                                <ThumbsUp size={14} /> Works
+                            </button>
+                            <button type="button" aria-pressed={active.rating === 'failed'} onClick={() => rate('failed')}
+                                className={action + ' aria-pressed:bg-rose-400/15 aria-pressed:text-rose-300'}>
+                                <ThumbsDown size={14} /> Broken
+                            </button>
+                            <label className="inline-flex items-center gap-2 pl-2 text-white/70 sm:ml-auto">
+                                Observed quality
+                                <select className={focus + ' rounded-lg border border-white/15 bg-neutral-900 p-2 text-white'}
+                                    value={qualities.includes(active.quality) ? active.quality : ''}
+                                    onChange={event => onFeedback(active.id, 'works', event.target.value || null)}>
+                                    <option value="">Unknown</option>
+                                    {qualities.map(value => <option key={value} value={value}>{value}</option>)}
+                                </select>
+                            </label>
+                        </div>
+                    )}
+                    {list.length > 0 && (
+                        <div className="mt-6">
+                            <div className="mb-3 flex flex-wrap items-center gap-3">
+                                <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">Sources</h3>
+                                {loading && <span role="status" className="inline-flex items-center gap-2 text-xs text-white/60">
+                                    <Loader2 size={13} className="animate-spin" /> Checking
+                                </span>}
+                            </div>
+                            <ol className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 185px), 1fr))' }}>
+                                {list.map((source, index) => {
+                                    const selected = active?.id === source.id;
+                                    return (
+                                        <li key={source.id}>
+                                            <button type="button" onClick={() => { if (!selected) choose(source); }}
+                                                aria-pressed={selected} className={`${focus} flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${selected ? 'border-white/50 bg-white/15' : 'border-white/10 bg-black/40 hover:border-white/30 hover:bg-white/10'}`}>
+                                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-xs tabular-nums"
+                                                    style={selected ? { background: 'var(--accent-1)', color: 'var(--accent-fg)' } : undefined}>
+                                                    {selected ? <Check size={15} /> : String(index + 1).padStart(2, '0')}
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block text-sm font-semibold">{source.name}</span>
+                                                    <span className="mt-0.5 block text-xs text-white/65">
+                                                        {sourceInfo(source)}{source.quality && ` · ${source.quality}`}
+                                                    </span>
+                                                </span>
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                            <p className="mt-3 text-xs leading-relaxed text-white/60">
+                                Samples show resolution and estimated startup in a short test of a similar title. Quality and availability vary. Ratings are saved on this device.
+                            </p>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+export default function StreamPlayer(props) {
+    const { movie, season, episode } = props;
+    return <Session key={`${movie.media_type}:${movie.id}:${season}:${episode}`} {...props} />;
+}

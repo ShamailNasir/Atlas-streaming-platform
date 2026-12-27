@@ -13,9 +13,17 @@ Production does not depend on the standalone FastAPI host or a Hugging Face Spac
   trusted model artifacts. The compressed server file contains titles and ranked
   neighbours. Ranking combines reciprocal ranks using the saved content and
   collaborative weights. New titles use TMDB recommendations when available.
-- Use only approved full-film embeds in `frontend/server/films.json`. Verify the
-  TMDB ID and the uploader, test playback in a clean browser and retain a direct
-  viewing link. Other titles display regional watch options via TMDB and JustWatch.
+- Playback uses sandboxed VidSrc.pk frames after a viewer selects a source.
+  The server checks provider availability at /api/sources. If that feed fails,
+  the client keeps the tested list. Studio uploads are scoped to their title.
+- To refresh frontend/src/services/samples.json, test the pinned player in a
+  clean browser. Check Inception (27205), Game of Thrones (1399 S2 E2),
+  Squid Game (93405 S1 E1) and Fullmetal Alchemist Brotherhood (31911 S1 E1).
+  Include only advancing long-form video. Record width, height and approximate
+  seconds to first frame (elapsed time less playback time). Retry failures once.
+- /api/torrents resolves TMDB external IDs and fetches Torrentio metadata on demand.
+  An empty list and a provider outage have separate UI states. Magnets can
+  reference whole packs. The viewer selects files in their own client.
 - Run `node --test tests/*.test.js` in frontend with TMDB_API_KEY set to include
   the live integration test. Vite development reads it from backend/.env.
 
