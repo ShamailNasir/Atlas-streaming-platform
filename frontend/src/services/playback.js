@@ -45,7 +45,7 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
     }
     for (const source of extras) {
         const result = samples.hardsubs?.[path]?.[source.id];
-        const [width, height, seconds] = result || [];
+        const [width, height, seconds] = result || [source.width, source.height];
         sources.push({ ...source, observed: Boolean(result), width, height,
             pixels: width * height || 0, seconds,
             benchmark: result ? 'Tested ' + width + '\u00d7' + height + ' \u00b7 ~' + seconds + 's' : source.benchmark });
@@ -63,6 +63,7 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
         const score = order === 'recommended' && source.id.startsWith('sub-') ? (source.id === 'sub-MEGA' ? 18 : 15) : order === 'speed' ? -seconds : order === 'quality' ? pixels / 100000 :
             (source.id === 'auto' && !quality ? 1 : Math.sqrt(pixels) / 100 - seconds * 0.72);
         const weight = rating === 'failed' ? -500 : failed ? -350 :
+            source.id === 'direct' && order !== 'speed' && quality !== '720p' && quality !== 'SD' ? 120 :
             rating === 'works' && order === 'recommended' ? 200 :
             source.observed || rating === 'works' ? 100 : 0;
         return { ...source, rating, quality, status: failed ? 'failed' : 'unknown', score: weight + score };

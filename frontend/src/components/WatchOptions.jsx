@@ -1,3 +1,4 @@
+import { directSource } from '../services/direct';
 import React, { useEffect, useState } from 'react';
 import StreamPlayer from './StreamPlayer';
 import TorrentCatalog from './TorrentCatalog';
@@ -5,6 +6,24 @@ import { donghua, rankedSources } from '../services/playback';
 
 function Streams({ movie, season, episode, order, offline }) {
     const key = ['atlas.sources', movie.media_type, movie.id, season, episode].join('.');
+    const [probing, setProbing] = useState(movie.media_type === 'movie');
+    const [direct, setDirect] = useState(null);
+    useEffect(() => {
+        const controller = new AbortController();
+        let mounted = true;
+        const timer = setTimeout(() => controller.abort(), 4000);
+        directSource(movie, controller.signal).then(source => {
+            if (!controller.signal.aborted) setDirect(source);
+        }).catch(() => {}).finally(() => {
+            clearTimeout(timer);
+            if (mounted) setProbing(false);
+        });
+        return () => {
+            mounted = false;
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [movie.id, movie.media_type]);
     const [extras, setExtras] = useState([]);
     const [checking, setChecking] = useState(false);
     useEffect(() => {
@@ -29,7 +48,7 @@ function Streams({ movie, season, episode, order, offline }) {
         try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Session only */ }
     }
     return <StreamPlayer movie={movie} season={season} episode={episode}
-        sources={rankedSources(movie, season, episode, ratings, offline, order, extras)} loading={checking}
+        sources={rankedSources(movie, season, episode, ratings, offline, order, direct ? [direct, ...extras] : extras)} loading={checking || probing} probing={probing}
         onFeedback={feedback} onPlayback={(id, result) => {
             if (!ratings[id]?.rating) feedback(id, 'works', result.quality);
         }} />;
@@ -65,6 +84,6 @@ export default function WatchOptions({ movie, season, episode, seasonData, hideS
         </div>
         {name && <p className="mb-3 text-sm text-white/70">S{season} E{episode} · {name}</p>}
         {torrents ? <TorrentCatalog movie={movie} season={season} episode={episode} /> :
-            <Streams key={season + '-' + episode} {...{ movie, season, episode, order, offline }} />}
+            <Streams key={[movie.media_type, movie.id, season, episode].join('.')} {...{ movie, season, episode, order, offline }} />}
     </div>;
 }

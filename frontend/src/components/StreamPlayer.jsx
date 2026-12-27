@@ -1,3 +1,4 @@
+import DirectPlayer from './DirectPlayer';
 import React, { useEffect, useRef, useState } from 'react';
 import {
     Check, Clapperboard, Loader2, Maximize2, Minimize2, Play, RotateCw,
@@ -26,15 +27,24 @@ function sourceInfo(source) {
     return source.benchmark || 'Untested';
 }
 
-function EmbeddedPlayer({ id, url, name, title, onPlayback }) {
+function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
     const frame = useRef(null);
     const lastEvent = useRef(null);
     const [state, setState] = useState('opening');
 
     useEffect(() => {
-        if (state !== 'opening') return;
-        const timer = window.setTimeout(() => setState('slow'), 15000);
-        return () => window.clearTimeout(timer);
+        if (state !== 'opening' && state !== 'loaded') return;
+        // A blocked cross-origin frame can still emit load. Never interrupt
+        // playback just because a provider doesn't publish progress events.
+        const check = window.setInterval(() => {
+            const node = frame.current;
+            if (!node) return;
+            const style = getComputedStyle(node);
+            if (!node.isConnected || !node.offsetWidth || !node.offsetHeight ||
+                style.visibility === 'hidden' || style.opacity === '0') setState('error');
+        }, 1000);
+        const timer = window.setTimeout(() => setState('slow'), 10000);
+        return () => { window.clearTimeout(timer); window.clearInterval(check); };
     }, [state]);
 
     useEffect(() => {
@@ -62,23 +72,21 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback }) {
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
             className="absolute inset-0 w-full h-full border-0"
-            onLoad={() => setState(previous => previous === 'playing' ? previous : 'loaded')}
+            onLoad={() => setState(previous => previous === 'opening' ? 'loaded' : previous)}
             onError={() => setState('error')}
         />
-        {['opening', 'slow', 'error'].includes(state) && (
-            <div role="status" className="pointer-events-none absolute inset-x-0 top-4 flex justify-center px-4">
-                <span className="inline-flex items-center gap-2 rounded-xl bg-black/85 px-4 py-2 text-center text-sm">
-                    {state === 'opening' && <Loader2 size={15} className="animate-spin" />}
-                    {state === 'opening' ? `Opening ${name}…` : state === 'slow'
-                        ? `${name} is taking a while. Try another source below.`
-                        : `Couldn’t load ${name}. Choose another source below.`}
-                </span>
+        {state === 'opening' && <span role="status" className="pointer-events-none absolute top-4 left-4 rounded-lg bg-black/85 p-2 text-sm">Opening {name}…</span>}
+        {['error', 'slow'].includes(state) && (
+            <div className="absolute top-2 inset-x-2 mx-auto flex w-fit max-w-full flex-wrap items-center justify-center rounded-xl bg-black/90 px-3 text-sm">
+                <span role="status">{state === 'error' ? 'Player unavailable.' : 'Blank player?'}</span>
+                {recover}
+                <button type="button" className={action} onClick={() => setState('dismissed')}>Dismiss</button>
             </div>
         )}
     </>;
 }
 
-function Session({ movie, season, episode, sources = [], loading, onFeedback, onPlayback }) {
+function Session({ movie, season, episode, sources = [], loading, probing, onFeedback, onPlayback }) {
     const [selection, setSelection] = useState(null);
     const [cinema, setCinema] = useState(false);
     const stage = useRef(null);
@@ -94,7 +102,8 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
     const active = list.find(item => item.id === selection?.id);
     const preferred = list.filter(item => item.rating === 'works' ||
         (item.rating !== 'failed' && item.status !== 'failed'));
-    const first = preferred[0] || list[0];
+    const direct = list.find(item => item.id === 'direct');
+    const first = probing ? null : preferred[0] || list[0];
     const title = movie.title || movie.name;
     const label = movie.media_type === 'tv' ? `${title} · S${season} E${episode}` : title;
 
@@ -166,11 +175,15 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
                         </button>
                     </header>
                     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#090b10] shadow-2xl">
-                        <div ref={stage} className="relative aspect-video w-full overflow-hidden bg-black"
+                        <div ref={stage} className="group relative aspect-video w-full overflow-hidden bg-black"
                             style={cinema ? { maxHeight: 'calc(100dvh - 10rem)' } : undefined}>
-                            {active ? (
+                            {active?.id === 'direct' ? (
+                                <DirectPlayer key={selection.attempt} url={active.url} title={label} onPlayback={onPlayback} />
+                            ) : active ? (
                                 <EmbeddedPlayer key={selection.attempt} id={active.id} url={active.url}
-                                    name={active.name} title={label} onPlayback={onPlayback} />
+                                    name={active.name} title={label} onPlayback={onPlayback}
+                                    recover={direct ? <button className={action} onClick={() => choose(direct)}>Play Atlas HD</button> :
+                                        <button className={action} onClick={next}>Try next source</button>} />
                             ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                                     {movie.backdrop_path && <img alt="" src={`https://image.tmdb.org/t/p/w1280${movie.backdrop_path}`}
@@ -194,6 +207,7 @@ function Session({ movie, season, episode, sources = [], loading, onFeedback, on
                         {active && (
                             <div className="flex flex-wrap items-center gap-1 border-t border-white/10 p-2 sm:px-4">
                                 <span aria-live="polite" className="mr-auto px-2 text-sm font-semibold">{active.name}</span>
+                                {direct && active !== direct && <button type="button" className={action} onClick={() => choose(direct)}>Play Atlas HD</button>}
                                 <button type="button" className={action} disabled={list.length < 2} onClick={next}>
                                     <SkipForward size={15} /> Next source
                                 </button>
