@@ -51,3 +51,14 @@ test('title observations outrank other sources and failed pins are excluded', ()
     assert.equal(korean[0].height,800);
     assert.ok(!korean[0].benchmark.includes('1080'));
 });
+
+test('Tales prefers measured episodes and preserves other players', () => {
+    const show = { media_type: 'tv', id: 76806, original_language: 'zh', genres: [{ id: 16 }] };
+    const first = rankedSources(show, 1, 1);
+    assert.equal(first[0].id, 'nova');
+    assert.equal(first[0].height, 720);
+    for (const id of ['star', 'milkyway', 'auto']) assert.ok(first.some(s => s.id === id));
+    assert.equal(rankedSources(show, 1, 20)[0].height, 1080);
+    assert.equal(rankedSources(show, 1, 6).find(s => s.id === 'nova').benchmark, 'Untested');
+    assert.ok(!rankedSources(show, 2, 1).some(s => s.id === 'nova' && s.observed));
+});

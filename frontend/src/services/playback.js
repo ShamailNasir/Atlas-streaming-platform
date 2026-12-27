@@ -42,14 +42,16 @@ export function rankedSources(movie, season, episode, ratings = {}, offline = []
     // Prefer a title-specific observation. Keep other untested choices as fallbacks
     // without copying their category benchmark onto this title.
     const sources = [];
-    for (const [id, sample] of Object.entries({ ...samples[group], ...exact })) {
+    const candidates = { ...samples[group], ...exact };
+    if (path.startsWith('tv/76806/1/') && !Object.hasOwn(candidates, 'nova')) candidates.nova = undefined;
+    for (const [id, sample] of Object.entries(candidates)) {
         if (sample === null && ratings?.[id]?.rating !== 'works') continue;
         const observed = Boolean(exact?.[id]);
         const [width, height, seconds] = sample || [0, 0, 30];
         const benchmark = (observed ? 'Tested ' : 'Sample ') + width + '\u00d7' + height + ' \u00b7 ~' + seconds + 's';
         sources.push({ id, name: names[id], url: base + '?p=' + id, observed,
             alternate: alternate && ['star', 'milkyway'].includes(id) ? alternate + '?p=' + id : null,
-            width, height, pixels: width * height, seconds, benchmark: exact && !observed ? 'Other source' : benchmark });
+            width, height, pixels: width * height, seconds, benchmark: sample === undefined ? 'Untested' : exact && !observed ? 'Other source' : benchmark });
     }
     for (const source of extras) {
         const result = samples.hardsubs?.[path]?.[source.shared ? 'sub-MEGA' : source.id];

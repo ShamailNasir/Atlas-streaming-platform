@@ -82,6 +82,12 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
         return () => window.removeEventListener('message', receive);
     }, [id, url, onPlayback]);
 
+    useEffect(() => {
+        if (state !== 'slow') return;
+        const timeout = window.setTimeout(() => setState('dismissed'), 8000);
+        return () => window.clearTimeout(timeout);
+    }, [state]);
+
     return <>
         <iframe
             ref={frame}
@@ -110,8 +116,10 @@ function EmbeddedPlayer({ id, url, name, title, onPlayback, recover }) {
 }
 
 function Session({ movie, season, episode, sources = [], loading, probing, onFeedback, onPlayback }) {
+    // Choosing a source is already an explicit action. Confirmation is optional
+    // for standard embeds. The iframe sandbox applies in both modes.
     const [strict, setStrict] = useState(() => {
-        try { return localStorage.getItem('atlas.askBeforeEmbeds') !== 'false'; } catch { return true; }
+        try { return localStorage.getItem('atlas.askBeforeEmbeds') === 'true'; } catch { return false; }
     });
     const [selection, setSelection] = useState(null);
     const [cinema, setCinema] = useState(false);
@@ -125,13 +133,16 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
     const low = source => source.quality ? ['SD', '720p'].includes(source.quality) :
         source.height < 1080 && source.width < 1920 && source.benchmark !== 'Other source';
     const list = available.filter(source => !hideLow || !low(source) || source.id === selection?.id);
+    const nova = available.find(item => item.id === 'nova' && item.observed);
+    const talesPremiere = movie.media_type === 'tv' && String(movie.id) === '76806' && Number(season) === 1 && Number(episode) === 1;
     const active = list.find(item => item.id === selection?.id);
     const preferred = list.filter(item => item.rating === 'works' ||
         (item.rating !== 'failed' && item.status !== 'failed'));
     const direct = list.find(item => item.id === 'direct');
     const independent = active && preferred.find(item => item.id !== active.id &&
         (item.id === 'direct' || new URL(item.url).origin !== new URL(active.url).origin));
-    const first = probing ? null : (strict && preferred.includes(direct) ? direct : preferred[0] || list[0]);
+    const recovery = independent || (active && preferred.find(item => item.id !== active.id && item.observed && item.id === 'nova'));
+    const first = probing ? null : (preferred.includes(direct) ? direct : preferred[0] || list[0]);
     const title = movie.title || movie.name;
     const label = movie.media_type === 'tv' ? `${title} · S${season} E${episode}` : title;
 
@@ -202,7 +213,7 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                         </button>
                     </header>
                     <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/75">
-                        <span className="inline-flex items-center gap-2 text-emerald-300"><ShieldCheck size={16} /> Popups blocked</span>
+                        <span className="inline-flex items-center gap-2 text-emerald-300"><ShieldCheck size={16} /> Popup protection on</span>
                         <label className="inline-flex cursor-pointer items-center gap-2">
                             <input type="checkbox" checked={strict} className="h-4 w-4 accent-emerald-300" onChange={e => {
                                 const value = e.target.checked;
@@ -210,10 +221,14 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                                 if (value && active?.id !== 'direct') setSelection(null);
                                 try { localStorage.setItem('atlas.askBeforeEmbeds', String(value)); } catch { /* Session only */ }
                             }} />
-                            Ask before loading external players
+                            Confirm each external player
                         </label>
                         {direct && <span className="sm:ml-auto">Atlas HD skips external player scripts</span>}
                     </div>
+                    {talesPremiere && nova && <p className="mb-3 text-xs text-white/75">
+                        Star and Milky Way returned no stream in testing. Nova Anime ran 5m 13s. The catalog lists 8m.
+                        {!list.includes(nova) && <button type="button" className={action} onClick={() => choose(nova)}>Try Nova Anime at 720p</button>}
+                    </p>}
                     <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#090b10] shadow-2xl">
                         <div ref={stage} className="group relative aspect-video w-full overflow-hidden bg-black"
                             style={cinema ? { maxHeight: 'calc(100dvh - 10rem)' } : undefined}>
@@ -223,7 +238,7 @@ function Session({ movie, season, episode, sources = [], loading, probing, onFee
                                 <GuardedPlayer key={selection.attempt} strict={strict} cancel={() => setSelection(null)} id={active.id}
                                     url={selection.alternate && active.alternate ? active.alternate : active.url}
                                     name={active.name} title={label} onPlayback={onPlayback}
-                                    recover={independent ? <button className={action} onClick={() => choose(independent)}>Try {independent.name}</button> :
+                                    recover={recovery ? <button className={action} onClick={() => choose(recovery)}>Try {recovery.name}</button> :
                                         <button className={action} onClick={next}>Try next source</button>} />
                             ) : (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
